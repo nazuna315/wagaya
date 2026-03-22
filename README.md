@@ -131,10 +131,19 @@ wagaya add ~/.config/nvim --module nvim/core
 ```
 
 動作:
-1. ファイルまたはディレクトリを `modules/<module>/files/` にコピー
+1. ファイルまたはディレクトリを `modules/<module>/files/` 以下にコピー（ホームからの相対パスを保持）
 2. manifest.toml にエントリを追加（モジュールが未作成なら新規作成）
 3. wagaya.toml にモジュールを追加（未登録なら）
 4. 元のパスを削除し、リポジトリ内へのシンボリックリンクに張り替え
+
+配置例:
+```
+wagaya add ~/.gitconfig --module git
+  → modules/git/files/.gitconfig
+
+wagaya add ~/.config/nvim --module nvim/core
+  → modules/nvim/core/files/.config/nvim/
+```
 
 ### `wagaya deploy`
 

@@ -223,18 +223,30 @@ fn cmd_add(path: &std::path::Path, module_name: &str) -> Result<()> {
         );
     }
 
-    let entry_name = path
-        .file_name()
-        .ok_or_else(|| anyhow::anyhow!("パス名を取得できません"))?
-        .to_string_lossy();
+    // ホームディレクトリからの相対パスを files/ 以下に保持する
+    // e.g. ~/.config/nvim/init.lua -> files/.config/nvim/init.lua
+    let home =
+        dirs::home_dir().ok_or_else(|| anyhow::anyhow!("ホームディレクトリを取得できません"))?;
+    let rel_from_home = path
+        .strip_prefix(&home)
+        .map(|r| r.to_path_buf())
+        .unwrap_or_else(|_| {
+            // ホーム外のパスはファイル名だけ使う
+            std::path::PathBuf::from(
+                path.file_name()
+                    .unwrap_or_else(|| std::ffi::OsStr::new("unknown")),
+            )
+        });
 
-    // module ディレクトリ内の配置先: modules/<module>/files/<name>
     let module_dir = config::module_dir(module_name);
-    let files_dir = module_dir.join("files");
-    std::fs::create_dir_all(&files_dir)?;
-
-    let source_rel = format!("files/{}", entry_name);
+    let source_rel_path = std::path::Path::new("files").join(&rel_from_home);
+    let source_rel = source_rel_path.to_string_lossy().to_string();
     let dest_in_repo = module_dir.join(&source_rel);
+
+    // 親ディレクトリを作成
+    if let Some(parent) = dest_in_repo.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
 
     // 既に同名エントリがあるかチェック
     if dest_in_repo.exists() {
