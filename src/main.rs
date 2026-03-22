@@ -13,7 +13,7 @@ mod repo;
 use anyhow::Result;
 use clap::Parser;
 
-use cli::{Cli, Commands, EnvCommands, ModuleCommands};
+use cli::{Cli, Commands, EnvCommands, ModuleCommands, PromoteCommands};
 
 /// 環境名に env/ プレフィックスがなければ自動で付与する
 fn ensure_env_prefix(name: &str) -> String {
@@ -66,21 +66,23 @@ fn main() -> Result<()> {
                 },
                 Commands::Deploy { dry_run } => cmd_deploy(dry_run),
                 Commands::Doctor => cmd_doctor(),
-                Commands::Promote {
-                    from,
-                    module,
-                    commit,
-                    range,
-                } => cmd_promote(
-                    &ensure_env_prefix(&from),
-                    module.as_deref(),
-                    commit.as_deref(),
-                    range.as_deref(),
-                ),
-                Commands::Promotes { module, from } => cmd_promotes(
-                    module.as_deref(),
-                    from.as_deref().map(ensure_env_prefix).as_deref(),
-                ),
+                Commands::Promote { command } => match command {
+                    PromoteCommands::Create {
+                        from,
+                        module,
+                        commit,
+                        range,
+                    } => cmd_promote(
+                        &ensure_env_prefix(&from),
+                        module.as_deref(),
+                        commit.as_deref(),
+                        range.as_deref(),
+                    ),
+                    PromoteCommands::List { module, from } => cmd_promotes(
+                        module.as_deref(),
+                        from.as_deref().map(ensure_env_prefix).as_deref(),
+                    ),
+                },
                 Commands::Adopt { promote_id } => cmd_adopt(&promote_id),
                 Commands::Module { command } => match command {
                     ModuleCommands::Add { names } => cmd_module_add(&names),

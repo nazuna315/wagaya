@@ -197,31 +197,33 @@ $ wagaya doctor
 
 ### `wagaya promote`
 
-任意の環境の push 済み履歴から promote object を作成する。
+promote object の作成と一覧表示。
 
-環境名の `env/` プレフィックスは省略可能。
+#### `wagaya promote create`
+
+任意の環境の push 済み履歴から promote object を作成する。
 
 ```bash
 # モジュール単位で promote
-wagaya promote --from macbook --module nvim/lsp
+wagaya promote create --from macbook --module nvim/lsp
 
 # 特定のコミットを promote
-wagaya promote --from macbook --commit abc1234
+wagaya promote create --from macbook --commit abc1234
 
 # コミット範囲を promote
-wagaya promote --from macbook --range abc1234..def5678 --module nvim/lsp
+wagaya promote create --from macbook --range abc1234..def5678 --module nvim/lsp
 ```
 
 promote object は `refs/wagaya/promotes/<id>` に custom ref として保存される。
 
-### `wagaya promotes`
+#### `wagaya promote list`
 
 promote object の一覧を表示する。
 
 ```bash
-wagaya promotes                     # 全一覧
-wagaya promotes --module nvim/lsp   # モジュールでフィルタ
-wagaya promotes --from macbook      # ソース環境でフィルタ
+wagaya promote list                     # 全一覧
+wagaya promote list --module nvim/lsp   # モジュールでフィルタ
+wagaya promote list --from macbook      # ソース環境でフィルタ
 ```
 
 ### `wagaya adopt`

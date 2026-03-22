@@ -30,29 +30,10 @@ pub enum Commands {
     },
     /// 不足コマンドを診断する
     Doctor,
-    /// promote object を作成する
+    /// promote object の管理
     Promote {
-        /// ソース環境名 (env/ プレフィックスは省略可)
-        #[arg(long)]
-        from: String,
-        /// 対象モジュール
-        #[arg(long)]
-        module: Option<String>,
-        /// 対象コミット
-        #[arg(long)]
-        commit: Option<String>,
-        /// コミット範囲 (a..b)
-        #[arg(long)]
-        range: Option<String>,
-    },
-    /// promote object 一覧を表示する
-    Promotes {
-        /// モジュールでフィルタ
-        #[arg(long)]
-        module: Option<String>,
-        /// ソース環境でフィルタ (env/ プレフィックスは省略可)
-        #[arg(long)]
-        from: Option<String>,
+        #[command(subcommand)]
+        command: PromoteCommands,
     },
     /// promote object を現在の環境に採用する
     Adopt {
@@ -92,6 +73,34 @@ pub enum ModuleCommands {
     },
     /// モジュール一覧を表示する
     List,
+}
+
+#[derive(Subcommand)]
+pub enum PromoteCommands {
+    /// promote object を作成する
+    Create {
+        /// ソース環境名 (env/ プレフィックスは省略可)
+        #[arg(long)]
+        from: String,
+        /// 対象モジュール
+        #[arg(long)]
+        module: Option<String>,
+        /// 対象コミット
+        #[arg(long)]
+        commit: Option<String>,
+        /// コミット範囲 (a..b)
+        #[arg(long)]
+        range: Option<String>,
+    },
+    /// promote object 一覧を表示する
+    List {
+        /// モジュールでフィルタ
+        #[arg(long)]
+        module: Option<String>,
+        /// ソース環境でフィルタ (env/ プレフィックスは省略可)
+        #[arg(long)]
+        from: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]
