@@ -31,7 +31,6 @@ pub fn load_root_config_from(path: &Path) -> Result<RootConfig> {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ModuleManifest {
-    pub name: String,
     /// ホームディレクトリからの相対パス (symlink を張る単位)
     /// e.g. [".config/nvim", ".gitconfig"]
     pub dotfiles: Vec<String>,
@@ -188,8 +187,6 @@ modules = ["zsh", "git", "nvim/core", "nvim/lsp"]
     #[test]
     fn test_parse_module_manifest() {
         let toml_str = r#"
-name = "nvim/lsp"
-
 dotfiles = [".config/nvim/lua/lsp.lua"]
 
 depends = ["nvim/core"]
@@ -197,7 +194,6 @@ depends = ["nvim/core"]
 required_commands = ["nvim", "git", "rg", "fd", "node"]
 "#;
         let manifest: ModuleManifest = toml::from_str(toml_str).unwrap();
-        assert_eq!(manifest.name, "nvim/lsp");
         assert_eq!(manifest.dotfiles, vec![".config/nvim/lua/lsp.lua"]);
         assert_eq!(manifest.depends, vec!["nvim/core"]);
         assert_eq!(
@@ -209,11 +205,9 @@ required_commands = ["nvim", "git", "rg", "fd", "node"]
     #[test]
     fn test_parse_module_manifest_minimal() {
         let toml_str = r#"
-name = "git"
 dotfiles = [".gitconfig"]
 "#;
         let manifest: ModuleManifest = toml::from_str(toml_str).unwrap();
-        assert_eq!(manifest.name, "git");
         assert_eq!(manifest.dotfiles, vec![".gitconfig"]);
         assert!(manifest.depends.is_empty());
         assert!(manifest.required_commands.is_empty());

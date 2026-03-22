@@ -271,7 +271,6 @@ fn cmd_add(path: &std::path::Path, module_name: &str) -> Result<()> {
         config::load_module_manifest(module_name)?
     } else {
         ModuleManifest {
-            name: module_name.to_string(),
             dotfiles: vec![],
             depends: vec![],
             required_commands: vec![],
