@@ -230,8 +230,8 @@ fn cmd_add(path: &std::path::Path, module_name: &str) -> Result<()> {
         );
     }
 
-    // ホームディレクトリからの相対パスを files/ 以下に保持する
-    // e.g. ~/.config/nvim/init.lua -> files/.config/nvim/init.lua
+    // ホームディレクトリからの相対パスを dotfiles/ 以下に保持する
+    // e.g. ~/.config/nvim/init.lua -> dotfiles/.config/nvim/init.lua
     let home =
         dirs::home_dir().ok_or_else(|| anyhow::anyhow!("ホームディレクトリを取得できません"))?;
     let rel_from_home = path
@@ -246,7 +246,7 @@ fn cmd_add(path: &std::path::Path, module_name: &str) -> Result<()> {
         });
 
     let module_dir = config::module_dir(module_name);
-    let source_rel_path = std::path::Path::new("files").join(&rel_from_home);
+    let source_rel_path = std::path::Path::new("dotfiles").join(&rel_from_home);
     let source_rel = source_rel_path.to_string_lossy().to_string();
     let dest_in_repo = module_dir.join(&source_rel);
 

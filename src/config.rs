@@ -212,7 +212,7 @@ modules = ["zsh", "git", "nvim/core", "nvim/lsp"]
 name = "nvim/lsp"
 
 files = [
-  { source = "files/lua/lsp.lua", target = "~/.config/nvim/lua/lsp.lua", mode = "symlink" }
+  { source = "dotfiles/lua/lsp.lua", target = "~/.config/nvim/lua/lsp.lua", mode = "symlink" }
 ]
 
 depends = ["nvim/core"]
@@ -222,7 +222,7 @@ required_commands = ["nvim", "git", "rg", "fd", "node"]
         let manifest: ModuleManifest = toml::from_str(toml_str).unwrap();
         assert_eq!(manifest.name, "nvim/lsp");
         assert_eq!(manifest.files.len(), 1);
-        assert_eq!(manifest.files[0].source, "files/lua/lsp.lua");
+        assert_eq!(manifest.files[0].source, "dotfiles/lua/lsp.lua");
         assert_eq!(manifest.files[0].mode, FileMode::Symlink);
         assert_eq!(manifest.depends, vec!["nvim/core"]);
         assert_eq!(
@@ -236,7 +236,7 @@ required_commands = ["nvim", "git", "rg", "fd", "node"]
         let toml_str = r#"
 name = "git"
 files = [
-  { source = "files/.gitconfig", target = "~/.gitconfig", mode = "copy" }
+  { source = "dotfiles/.gitconfig", target = "~/.gitconfig", mode = "copy" }
 ]
 "#;
         let manifest: ModuleManifest = toml::from_str(toml_str).unwrap();
