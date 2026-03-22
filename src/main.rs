@@ -399,13 +399,13 @@ fn discover_modules_recursive(
             format!("{}/{}", prefix, name)
         };
 
-        // この階層に manifest.toml があればモジュール
         if path.join("manifest.toml").exists() {
+            // manifest.toml があればモジュールとして登録し、配下は探索しない
             result.push(module_name.clone());
+        } else {
+            // manifest.toml がなければサブディレクトリを探索 (nvim/core のようなネスト対応)
+            discover_modules_recursive(&path, &module_name, result)?;
         }
-
-        // さらにサブディレクトリも探索 (nvim/core のようなネスト対応)
-        discover_modules_recursive(&path, &module_name, result)?;
     }
     Ok(())
 }
