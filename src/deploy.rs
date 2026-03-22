@@ -1,7 +1,7 @@
 use anyhow::Result;
 use std::path::Path;
 
-use crate::config::{self, expand_tilde, FileMode, ModuleManifest};
+use crate::config::{self, ModuleManifest};
 
 pub fn run_deploy(dry_run: bool) -> Result<()> {
     let root_config = config::load_root_config()?;
@@ -44,19 +44,15 @@ pub fn run_deploy(dry_run: bool) -> Result<()> {
 
     // Show deploy plan
     for (module_name, manifest) in &manifests {
+        let module_dir = config::module_dir(module_name);
         println!("\n[{}]", module_name);
-        for file in &manifest.dotfiles {
-            let target = expand_tilde(&file.target)?;
-            let mode_str = match file.mode {
-                FileMode::Symlink => "symlink",
-                FileMode::Copy => "copy",
-            };
-            let source_path = config::module_dir(module_name).join(&file.source);
+        for entry in &manifest.dotfiles {
+            let source_path = module_dir.join(config::dotfile_source(entry));
+            let target = config::dotfile_target(entry)?;
             println!(
-                "  {} -> {} ({})",
+                "  {} -> {} (symlink)",
                 source_path.display(),
                 target.display(),
-                mode_str
             );
         }
     }
@@ -79,14 +75,14 @@ pub fn run_deploy(dry_run: bool) -> Result<()> {
 fn deploy_module(module_name: &str, manifest: &ModuleManifest) -> Result<()> {
     let module_dir = config::module_dir(module_name);
 
-    for file in &manifest.dotfiles {
-        let source = module_dir.join(&file.source);
-        let target = expand_tilde(&file.target)?;
+    for entry in &manifest.dotfiles {
+        let source = module_dir.join(config::dotfile_source(entry));
+        let target = config::dotfile_target(entry)?;
 
         // source が存在するか確認
         let source_abs = std::fs::canonicalize(&source).map_err(|_| {
             anyhow::anyhow!(
-                "ソースファイルが見つかりません: {} (module: {})",
+                "ソースが見つかりません: {} (module: {})",
                 source.display(),
                 module_name
             )
@@ -97,14 +93,7 @@ fn deploy_module(module_name: &str, manifest: &ModuleManifest) -> Result<()> {
             std::fs::create_dir_all(parent)?;
         }
 
-        match file.mode {
-            FileMode::Symlink => {
-                deploy_symlink(&source_abs, &target, module_name)?;
-            }
-            FileMode::Copy => {
-                deploy_copy(&source_abs, &target, module_name)?;
-            }
-        }
+        deploy_symlink(&source_abs, &target, module_name)?;
     }
 
     println!("  [✓] {}", module_name);
@@ -146,15 +135,9 @@ fn deploy_symlink(source: &Path, target: &Path, module_name: &str) -> Result<()>
 
     #[cfg(not(unix))]
     {
-        // Windows fallback: copy instead
         std::fs::copy(source, target)?;
     }
 
-    Ok(())
-}
-
-fn deploy_copy(source: &Path, target: &Path, _module_name: &str) -> Result<()> {
-    std::fs::copy(source, target)?;
     Ok(())
 }
 

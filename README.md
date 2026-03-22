@@ -41,23 +41,21 @@ modules = [
 
 ### modules/**/manifest.toml (モジュール定義)
 
-各モジュールの deploy 対象ファイル、依存関係、必要コマンドを定義する。
+各モジュールの deploy 対象、依存関係、必要コマンドを定義する。
 
 ```toml
 name = "nvim/lsp"
 
-dotfiles = [
-  { source = "dotfiles/lua/lsp.lua", target = "~/.config/nvim/lua/lsp.lua", mode = "symlink" }
-]
+dotfiles = [".config/nvim/lua/lsp.lua"]
 
 depends = ["nvim/core"]
 
 required_commands = ["nvim", "git", "rg", "fd", "node"]
 ```
 
-- `source`: モジュールディレクトリからの相対パス
-- `target`: 展開先パス (`~` はホームディレクトリに展開)
-- `mode`: `"symlink"` または `"copy"`
+- `dotfiles`: ホームディレクトリからの相対パス (symlink を張る単位)
+  - ソースパスは `dotfiles/<エントリ>` から自動導出
+  - ターゲットパスは `~/<エントリ>` から自動導出
 - `depends`: 依存モジュール (トポロジカルソートで先に deploy)
 - `required_commands`: PATH 上に必要なコマンド
 

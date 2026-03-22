@@ -39,7 +39,12 @@ pub fn run_patch_create(
         let mut paths: Vec<String> = manifest
             .dotfiles
             .iter()
-            .map(|f| module_dir.join(&f.source).to_string_lossy().to_string())
+            .map(|entry| {
+                module_dir
+                    .join(config::dotfile_source(entry))
+                    .to_string_lossy()
+                    .to_string()
+            })
             .collect();
         // Also include manifest itself
         paths.push(
@@ -146,7 +151,12 @@ fn collect_source_commits(
         let mut paths: Vec<String> = manifest
             .dotfiles
             .iter()
-            .map(|f| module_dir.join(&f.source).to_string_lossy().to_string())
+            .map(|entry| {
+                module_dir
+                    .join(config::dotfile_source(entry))
+                    .to_string_lossy()
+                    .to_string()
+            })
             .collect();
         paths.push(
             config::module_manifest_path(module_name)

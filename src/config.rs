@@ -32,25 +32,26 @@ pub fn load_root_config_from(path: &Path) -> Result<RootConfig> {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ModuleManifest {
     pub name: String,
-    pub dotfiles: Vec<FileEntry>,
+    /// ホームディレクトリからの相対パス (symlink を張る単位)
+    /// e.g. [".config/nvim", ".gitconfig"]
+    pub dotfiles: Vec<String>,
     #[serde(default)]
     pub depends: Vec<String>,
     #[serde(default)]
     pub required_commands: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct FileEntry {
-    pub source: String,
-    pub target: String,
-    pub mode: FileMode,
+/// dotfiles エントリからモジュール内のソースパスを導出する
+/// e.g. ".config/nvim" -> "dotfiles/.config/nvim"
+pub fn dotfile_source(entry: &str) -> String {
+    format!("dotfiles/{}", entry)
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "lowercase")]
-pub enum FileMode {
-    Symlink,
-    Copy,
+/// dotfiles エントリからターゲットの絶対パスを導出する
+/// e.g. ".config/nvim" -> /Users/xxx/.config/nvim
+pub fn dotfile_target(entry: &str) -> Result<PathBuf> {
+    let home = dirs::home_dir().context("ホームディレクトリを取得できません")?;
+    Ok(home.join(entry))
 }
 
 pub fn module_manifest_path(module_name: &str) -> PathBuf {
@@ -76,28 +77,6 @@ pub fn load_module_manifest_from(path: &Path, module_name: &str) -> Result<Modul
 /// module_name からモジュールのディレクトリパスを返す
 pub fn module_dir(module_name: &str) -> PathBuf {
     Path::new("modules").join(module_name)
-}
-
-/// "~" をホームディレクトリに展開する
-pub fn expand_tilde(path: &str) -> Result<PathBuf> {
-    if let Some(rest) = path.strip_prefix("~/") {
-        let home = dirs::home_dir().context("ホームディレクトリを取得できません")?;
-        Ok(home.join(rest))
-    } else if path == "~" {
-        dirs::home_dir().context("ホームディレクトリを取得できません")
-    } else {
-        Ok(PathBuf::from(path))
-    }
-}
-
-/// 絶対パスをチルダ形式に短縮する (e.g. /Users/foo/.config -> ~/.config)
-pub fn to_tilde_path(path: &Path) -> String {
-    if let Some(home) = dirs::home_dir() {
-        if let Ok(rest) = path.strip_prefix(&home) {
-            return format!("~/{}", rest.display());
-        }
-    }
-    path.display().to_string()
 }
 
 /// module manifest を保存する
@@ -211,9 +190,7 @@ modules = ["zsh", "git", "nvim/core", "nvim/lsp"]
         let toml_str = r#"
 name = "nvim/lsp"
 
-dotfiles = [
-  { source = "dotfiles/lua/lsp.lua", target = "~/.config/nvim/lua/lsp.lua", mode = "symlink" }
-]
+dotfiles = [".config/nvim/lua/lsp.lua"]
 
 depends = ["nvim/core"]
 
@@ -221,9 +198,7 @@ required_commands = ["nvim", "git", "rg", "fd", "node"]
 "#;
         let manifest: ModuleManifest = toml::from_str(toml_str).unwrap();
         assert_eq!(manifest.name, "nvim/lsp");
-        assert_eq!(manifest.dotfiles.len(), 1);
-        assert_eq!(manifest.dotfiles[0].source, "dotfiles/lua/lsp.lua");
-        assert_eq!(manifest.dotfiles[0].mode, FileMode::Symlink);
+        assert_eq!(manifest.dotfiles, vec![".config/nvim/lua/lsp.lua"]);
         assert_eq!(manifest.depends, vec!["nvim/core"]);
         assert_eq!(
             manifest.required_commands,
@@ -235,29 +210,28 @@ required_commands = ["nvim", "git", "rg", "fd", "node"]
     fn test_parse_module_manifest_minimal() {
         let toml_str = r#"
 name = "git"
-dotfiles = [
-  { source = "dotfiles/.gitconfig", target = "~/.gitconfig", mode = "copy" }
-]
+dotfiles = [".gitconfig"]
 "#;
         let manifest: ModuleManifest = toml::from_str(toml_str).unwrap();
         assert_eq!(manifest.name, "git");
+        assert_eq!(manifest.dotfiles, vec![".gitconfig"]);
         assert!(manifest.depends.is_empty());
         assert!(manifest.required_commands.is_empty());
-        assert_eq!(manifest.dotfiles[0].mode, FileMode::Copy);
     }
 
     #[test]
-    fn test_expand_tilde() {
+    fn test_dotfile_source() {
+        assert_eq!(dotfile_source(".config/nvim"), "dotfiles/.config/nvim");
+        assert_eq!(dotfile_source(".gitconfig"), "dotfiles/.gitconfig");
+    }
+
+    #[test]
+    fn test_dotfile_target() {
         let home = dirs::home_dir().unwrap();
-
-        let expanded = expand_tilde("~/.config/nvim").unwrap();
-        assert_eq!(expanded, home.join(".config/nvim"));
-
-        let expanded = expand_tilde("~").unwrap();
-        assert_eq!(expanded, home);
-
-        let expanded = expand_tilde("/absolute/path").unwrap();
-        assert_eq!(expanded, PathBuf::from("/absolute/path"));
+        assert_eq!(
+            dotfile_target(".config/nvim").unwrap(),
+            home.join(".config/nvim")
+        );
     }
 
     #[test]

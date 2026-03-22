@@ -218,7 +218,7 @@ fn select_modules_interactive(available: &[String]) -> Result<Vec<String>> {
 }
 
 fn cmd_add(path: &std::path::Path, module_name: &str) -> Result<()> {
-    use config::{FileEntry, FileMode, ModuleManifest};
+    use config::ModuleManifest;
 
     let is_dir = path.is_dir();
     let is_file = path.is_file();
@@ -230,25 +230,20 @@ fn cmd_add(path: &std::path::Path, module_name: &str) -> Result<()> {
         );
     }
 
-    // ホームディレクトリからの相対パスを dotfiles/ 以下に保持する
-    // e.g. ~/.config/nvim/init.lua -> dotfiles/.config/nvim/init.lua
+    // ホームディレクトリからの相対パスを求める
     let home =
         dirs::home_dir().ok_or_else(|| anyhow::anyhow!("ホームディレクトリを取得できません"))?;
-    let rel_from_home = path
-        .strip_prefix(&home)
-        .map(|r| r.to_path_buf())
-        .unwrap_or_else(|_| {
-            // ホーム外のパスはファイル名だけ使う
-            std::path::PathBuf::from(
-                path.file_name()
-                    .unwrap_or_else(|| std::ffi::OsStr::new("unknown")),
-            )
-        });
+    let rel_from_home = path.strip_prefix(&home).map_err(|_| {
+        anyhow::anyhow!(
+            "ホームディレクトリ外のパスは追加できません: {}",
+            path.display()
+        )
+    })?;
+    let entry = rel_from_home.to_string_lossy().to_string();
 
+    // リポジトリ内の配置先
     let module_dir = config::module_dir(module_name);
-    let source_rel_path = std::path::Path::new("dotfiles").join(&rel_from_home);
-    let source_rel = source_rel_path.to_string_lossy().to_string();
-    let dest_in_repo = module_dir.join(&source_rel);
+    let dest_in_repo = module_dir.join(config::dotfile_source(&entry));
 
     // 親ディレクトリを作成
     if let Some(parent) = dest_in_repo.parent() {
@@ -270,15 +265,6 @@ fn cmd_add(path: &std::path::Path, module_name: &str) -> Result<()> {
         std::fs::copy(path, &dest_in_repo)?;
     }
 
-    // target パスをチルダ形式に
-    let target_tilde = config::to_tilde_path(path);
-
-    let new_entry = FileEntry {
-        source: source_rel,
-        target: target_tilde.clone(),
-        mode: FileMode::Symlink,
-    };
-
     // manifest の読み込みまたは新規作成
     let manifest_path = config::module_manifest_path(module_name);
     let mut manifest = if manifest_path.exists() {
@@ -293,15 +279,15 @@ fn cmd_add(path: &std::path::Path, module_name: &str) -> Result<()> {
     };
 
     // 重複チェック
-    if manifest.dotfiles.iter().any(|f| f.target == target_tilde) {
+    if manifest.dotfiles.contains(&entry) {
         anyhow::bail!(
-            "ターゲット '{}' は既にモジュール '{}' に登録されています",
-            target_tilde,
+            "'{}' は既にモジュール '{}' に登録されています",
+            entry,
             module_name
         );
     }
 
-    manifest.dotfiles.push(new_entry);
+    manifest.dotfiles.push(entry.clone());
     config::save_module_manifest(module_name, &manifest)?;
 
     // wagaya.toml にモジュールを追加（まだなければ）
@@ -342,8 +328,8 @@ fn cmd_add(path: &std::path::Path, module_name: &str) -> Result<()> {
 
     let kind = if is_dir { "directory" } else { "file" };
     println!(
-        "{} -> {} (symlink, {})",
-        target_tilde,
+        "~/{} -> {} (symlink, {})",
+        entry,
         dest_in_repo.display(),
         kind
     );
