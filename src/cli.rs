@@ -24,7 +24,7 @@ pub enum Commands {
     Doctor,
     /// promote object を作成する
     Promote {
-        /// ソース環境ブランチ
+        /// ソース環境名 (env/ プレフィックスは省略可)
         #[arg(long)]
         from: String,
         /// 対象モジュール
@@ -42,7 +42,7 @@ pub enum Commands {
         /// モジュールでフィルタ
         #[arg(long)]
         module: Option<String>,
-        /// ソース環境でフィルタ
+        /// ソース環境でフィルタ (env/ プレフィックスは省略可)
         #[arg(long)]
         from: Option<String>,
     },
@@ -61,9 +61,9 @@ pub enum EnvCommands {
     Current,
     /// 新しい環境を作成する
     New {
-        /// 新しいブランチ名 (env/xxx)
+        /// 新しい環境名 (env/ プレフィックスは省略可)
         name: String,
-        /// ベースとなる環境ブランチ
+        /// ベースとなる環境名 (env/ プレフィックスは省略可)
         #[arg(long)]
         from: String,
         /// 対話的にモジュールを選択する

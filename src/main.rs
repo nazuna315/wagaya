@@ -13,6 +13,15 @@ use clap::Parser;
 
 use cli::{Cli, Commands, EnvCommands};
 
+/// 環境名に env/ プレフィックスがなければ自動で付与する
+fn ensure_env_prefix(name: &str) -> String {
+    if name.starts_with("env/") {
+        name.to_string()
+    } else {
+        format!("env/{}", name)
+    }
+}
+
 fn main() -> Result<()> {
     let cli = Cli::parse();
 
@@ -24,7 +33,12 @@ fn main() -> Result<()> {
                 from,
                 interactive,
                 modules,
-            } => cmd_env_new(&name, &from, interactive, modules),
+            } => cmd_env_new(
+                &ensure_env_prefix(&name),
+                &ensure_env_prefix(&from),
+                interactive,
+                modules,
+            ),
         },
         Commands::Deploy { dry_run } => cmd_deploy(dry_run),
         Commands::Doctor => cmd_doctor(),
@@ -34,12 +48,15 @@ fn main() -> Result<()> {
             commit,
             range,
         } => cmd_promote(
-            &from,
+            &ensure_env_prefix(&from),
             module.as_deref(),
             commit.as_deref(),
             range.as_deref(),
         ),
-        Commands::Promotes { module, from } => cmd_promotes(module.as_deref(), from.as_deref()),
+        Commands::Promotes { module, from } => cmd_promotes(
+            module.as_deref(),
+            from.as_deref().map(ensure_env_prefix).as_deref(),
+        ),
         Commands::Adopt { promote_id } => cmd_adopt(&promote_id),
         Commands::Status => cmd_status(),
     }
@@ -58,11 +75,6 @@ fn cmd_env_new(
     modules: Option<Vec<String>>,
 ) -> Result<()> {
     use config::load_root_config;
-
-    // Validate branch name format
-    if !name.starts_with("env/") {
-        anyhow::bail!("新しいブランチ名は env/ で始まる必要があります: {}", name);
-    }
 
     // Check source branch exists
     git::ensure_branch_exists(from)?;

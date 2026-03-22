@@ -76,15 +76,17 @@ macbook
 
 既存の環境から新しい環境ブランチを作成する。
 
+環境名の `env/` プレフィックスは省略可能（自動で付与される）。
+
 ```bash
 # モジュールなしで新規作成
-wagaya env new env/new-laptop --from env/macbook
+wagaya env new new-laptop --from macbook
 
 # 対話的にモジュールを選択
-wagaya env new env/new-laptop --from env/macbook --interactive
+wagaya env new new-laptop --from macbook --interactive
 
 # 特定のモジュールを指定
-wagaya env new env/new-laptop --from env/macbook --module zsh --module git
+wagaya env new new-laptop --from macbook --module zsh --module git
 ```
 
 ### `wagaya deploy`
@@ -124,15 +126,17 @@ $ wagaya doctor
 
 任意の環境の push 済み履歴から promote object を作成する。
 
+環境名の `env/` プレフィックスは省略可能。
+
 ```bash
 # モジュール単位で promote
-wagaya promote --from env/macbook --module nvim/lsp
+wagaya promote --from macbook --module nvim/lsp
 
 # 特定のコミットを promote
-wagaya promote --from env/macbook --commit abc1234
+wagaya promote --from macbook --commit abc1234
 
 # コミット範囲を promote
-wagaya promote --from env/macbook --range abc1234..def5678 --module nvim/lsp
+wagaya promote --from macbook --range abc1234..def5678 --module nvim/lsp
 ```
 
 promote object は `refs/wagaya/promotes/<id>` に custom ref として保存される。
@@ -142,9 +146,9 @@ promote object は `refs/wagaya/promotes/<id>` に custom ref として保存さ
 promote object の一覧を表示する。
 
 ```bash
-wagaya promotes                        # 全一覧
-wagaya promotes --module nvim/lsp      # モジュールでフィルタ
-wagaya promotes --from env/macbook     # ソース環境でフィルタ
+wagaya promotes                     # 全一覧
+wagaya promotes --module nvim/lsp   # モジュールでフィルタ
+wagaya promotes --from macbook      # ソース環境でフィルタ
 ```
 
 ### `wagaya adopt`
