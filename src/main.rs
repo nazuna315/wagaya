@@ -13,7 +13,7 @@ mod repo;
 use anyhow::Result;
 use clap::Parser;
 
-use cli::{Cli, Commands, EnvCommands};
+use cli::{Cli, Commands, EnvCommands, ModuleCommands};
 
 /// 環境名に env/ プレフィックスがなければ自動で付与する
 fn ensure_env_prefix(name: &str) -> String {
@@ -82,6 +82,11 @@ fn main() -> Result<()> {
                     from.as_deref().map(ensure_env_prefix).as_deref(),
                 ),
                 Commands::Adopt { promote_id } => cmd_adopt(&promote_id),
+                Commands::Module { command } => match command {
+                    ModuleCommands::Add { names } => cmd_module_add(&names),
+                    ModuleCommands::Remove { names } => cmd_module_remove(&names),
+                    ModuleCommands::List => cmd_module_list(),
+                },
                 Commands::Status => cmd_status(),
             }
         }
@@ -384,6 +389,143 @@ fn cmd_promotes(module: Option<&str>, from: Option<&str>) -> Result<()> {
 
 fn cmd_adopt(promote_id: &str) -> Result<()> {
     promote::run_adopt(promote_id)
+}
+
+fn cmd_module_add(names: &[String]) -> Result<()> {
+    let mut root_config = config::load_root_config()?;
+
+    let mut added = vec![];
+    let mut skipped = vec![];
+
+    for name in names {
+        // manifest が存在するか確認
+        let manifest_path = config::module_manifest_path(name);
+        if !manifest_path.exists() {
+            anyhow::bail!(
+                "モジュール '{}' の manifest.toml が見つかりません。\n\
+                 先に `wagaya add <file> --module {}` でファイルを追加するか、\n\
+                 modules/{}/manifest.toml を手動で作成してください。",
+                name,
+                name,
+                name
+            );
+        }
+
+        if root_config.modules.contains(name) {
+            skipped.push(name.clone());
+        } else {
+            root_config.modules.push(name.clone());
+            added.push(name.clone());
+        }
+    }
+
+    if !added.is_empty() {
+        config::save_root_config(&root_config)?;
+        for name in &added {
+            println!("追加: {}", name);
+        }
+    }
+
+    for name in &skipped {
+        println!("既に登録済み: {}", name);
+    }
+
+    Ok(())
+}
+
+fn cmd_module_remove(names: &[String]) -> Result<()> {
+    let mut root_config = config::load_root_config()?;
+
+    let mut removed = vec![];
+    let mut not_found = vec![];
+
+    for name in names {
+        if let Some(pos) = root_config.modules.iter().position(|m| m == name) {
+            root_config.modules.remove(pos);
+            removed.push(name.clone());
+        } else {
+            not_found.push(name.clone());
+        }
+    }
+
+    if !removed.is_empty() {
+        config::save_root_config(&root_config)?;
+        for name in &removed {
+            println!("除外: {}", name);
+        }
+    }
+
+    for name in &not_found {
+        println!("登録されていません: {}", name);
+    }
+
+    Ok(())
+}
+
+fn cmd_module_list() -> Result<()> {
+    let root_config = config::load_root_config()?;
+
+    // 利用可能な全モジュールを探索
+    let available = discover_modules()?;
+
+    if available.is_empty() {
+        println!("モジュールがありません。");
+        return Ok(());
+    }
+
+    for name in &available {
+        let enabled = root_config.modules.contains(name);
+        let mark = if enabled { "*" } else { " " };
+        println!("  [{}] {}", mark, name);
+    }
+
+    println!();
+    println!("* = deploy 対象");
+
+    Ok(())
+}
+
+/// modules/ ディレクトリ配下の manifest.toml を探索して利用可能なモジュール名一覧を返す
+fn discover_modules() -> Result<Vec<String>> {
+    let modules_dir = std::path::Path::new("modules");
+    if !modules_dir.exists() {
+        return Ok(vec![]);
+    }
+
+    let mut result = vec![];
+    discover_modules_recursive(modules_dir, "", &mut result)?;
+    result.sort();
+    Ok(result)
+}
+
+fn discover_modules_recursive(
+    dir: &std::path::Path,
+    prefix: &str,
+    result: &mut Vec<String>,
+) -> Result<()> {
+    for entry in std::fs::read_dir(dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if !path.is_dir() {
+            continue;
+        }
+
+        let name = entry.file_name().to_string_lossy().to_string();
+        let module_name = if prefix.is_empty() {
+            name.clone()
+        } else {
+            format!("{}/{}", prefix, name)
+        };
+
+        // この階層に manifest.toml があればモジュール
+        if path.join("manifest.toml").exists() {
+            result.push(module_name.clone());
+        }
+
+        // さらにサブディレクトリも探索 (nvim/core のようなネスト対応)
+        discover_modules_recursive(&path, &module_name, result)?;
+    }
+    Ok(())
 }
 
 fn cmd_status() -> Result<()> {

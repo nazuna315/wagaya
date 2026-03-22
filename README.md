@@ -145,6 +145,23 @@ wagaya add ~/.config/nvim --module nvim/core
   → modules/nvim/core/files/.config/nvim/
 ```
 
+### `wagaya module`
+
+deploy 対象モジュールの管理。`wagaya.toml` を直接編集する必要はない。
+
+```bash
+# モジュールを deploy 対象に追加
+wagaya module add git nvim/core
+
+# モジュールを deploy 対象から除外
+wagaya module remove nvim/lsp
+
+# モジュール一覧を表示 (* = deploy 対象)
+wagaya module list
+```
+
+`module list` は `modules/` ディレクトリ内の全モジュールを探索し、deploy 対象かどうかを表示する。
+
 ### `wagaya deploy`
 
 現在の環境の `wagaya.toml` に定義されたモジュールを展開する。

@@ -67,8 +67,31 @@ pub enum Commands {
         #[arg(long)]
         module: String,
     },
+    /// deploy 対象モジュールの管理
+    Module {
+        #[command(subcommand)]
+        command: ModuleCommands,
+    },
     /// 現在の環境の概要を表示する
     Status,
+}
+
+#[derive(Subcommand)]
+pub enum ModuleCommands {
+    /// モジュールを deploy 対象に追加する
+    Add {
+        /// モジュール名 (複数指定可)
+        #[arg(required = true, num_args = 1..)]
+        names: Vec<String>,
+    },
+    /// モジュールを deploy 対象から除外する
+    Remove {
+        /// モジュール名 (複数指定可)
+        #[arg(required = true, num_args = 1..)]
+        names: Vec<String>,
+    },
+    /// モジュール一覧を表示する
+    List,
 }
 
 #[derive(Subcommand)]
