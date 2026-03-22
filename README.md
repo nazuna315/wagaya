@@ -61,6 +61,34 @@ required_commands = ["nvim", "git", "rg", "fd", "node"]
 - `depends`: 依存モジュール (トポロジカルソートで先に deploy)
 - `required_commands`: PATH 上に必要なコマンド
 
+## セットアップ
+
+### リポジトリの場所
+
+wagaya はリポジトリを固定のパスで管理する。デフォルトは `~/.local/share/wagaya`。
+
+`WAGAYA_DIR` 環境変数でオーバーライド可能:
+
+```bash
+export WAGAYA_DIR=~/dotfiles
+```
+
+すべてのコマンド（`init` 以外）は自動的にこのリポジトリ内で実行される。どのディレクトリからでも `wagaya` コマンドを利用できる。
+
+### `wagaya init`
+
+リポジトリを初期化し、最初の環境ブランチを作成する。
+
+```bash
+# 新規作成
+wagaya init macbook
+
+# 既存のリモートリポジトリからクローン
+wagaya init macbook --repo git@github.com:user/dotfiles.git
+```
+
+環境名の `env/` プレフィックスは全コマンド共通で省略可能（自動で付与される）。
+
 ## CLI コマンド
 
 ### `wagaya env current`
@@ -74,12 +102,13 @@ macbook
 
 ### `wagaya env new`
 
-既存の環境から新しい環境ブランチを作成する。
-
-環境名の `env/` プレフィックスは省略可能（自動で付与される）。
+新しい環境ブランチを作成する。`--from` を省略すると現在の HEAD から作成される。
 
 ```bash
-# モジュールなしで新規作成
+# 現在の HEAD から新規作成
+wagaya env new new-laptop
+
+# 既存の環境から作成
 wagaya env new new-laptop --from macbook
 
 # 対話的にモジュールを選択
@@ -173,6 +202,7 @@ wagaya adopt <promote_id>
 ```bash
 $ wagaya status
 環境: macbook
+リポジトリ: /Users/you/.local/share/wagaya
 モジュール数: 4
   - zsh
   - git
@@ -183,7 +213,7 @@ $ wagaya status
 ## リポジトリ構造
 
 ```
-repo/
+~/.local/share/wagaya/  # WAGAYA_DIR でオーバーライド可能
   wagaya.toml           # env branch のモジュール一覧
   modules/
     nvim/

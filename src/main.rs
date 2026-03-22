@@ -7,6 +7,8 @@ mod error;
 #[allow(dead_code)]
 mod git;
 mod promote;
+#[allow(dead_code)]
+mod repo;
 
 use anyhow::Result;
 use clap::Parser;
@@ -22,44 +24,74 @@ fn ensure_env_prefix(name: &str) -> String {
     }
 }
 
+/// 環境名から env/ プレフィックスを除去する
+fn strip_env_prefix(name: &str) -> &str {
+    name.strip_prefix("env/").unwrap_or(name)
+}
+
 fn main() -> Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
-        Commands::Env { command } => match command {
-            EnvCommands::Current => cmd_env_current(),
-            EnvCommands::New {
-                name,
-                from,
-                interactive,
-                modules,
-            } => cmd_env_new(
-                &ensure_env_prefix(&name),
-                &ensure_env_prefix(&from),
-                interactive,
-                modules,
-            ),
-        },
-        Commands::Deploy { dry_run } => cmd_deploy(dry_run),
-        Commands::Doctor => cmd_doctor(),
-        Commands::Promote {
-            from,
-            module,
-            commit,
-            range,
-        } => cmd_promote(
-            &ensure_env_prefix(&from),
-            module.as_deref(),
-            commit.as_deref(),
-            range.as_deref(),
-        ),
-        Commands::Promotes { module, from } => cmd_promotes(
-            module.as_deref(),
-            from.as_deref().map(ensure_env_prefix).as_deref(),
-        ),
-        Commands::Adopt { promote_id } => cmd_adopt(&promote_id),
-        Commands::Status => cmd_status(),
+        // init はリポジトリが存在しない状態で実行するので enter_repo しない
+        Commands::Init { env, repo: url } => {
+            let env_name = strip_env_prefix(&env);
+            cmd_init(env_name, url.as_deref())
+        }
+        // それ以外のコマンドはリポジトリに移動してから実行
+        other => {
+            repo::enter_repo()?;
+            match other {
+                Commands::Init { .. } => unreachable!(),
+                Commands::Env { command } => match command {
+                    EnvCommands::Current => cmd_env_current(),
+                    EnvCommands::New {
+                        name,
+                        from,
+                        interactive,
+                        modules,
+                    } => cmd_env_new(
+                        &ensure_env_prefix(&name),
+                        from.as_deref().map(ensure_env_prefix),
+                        interactive,
+                        modules,
+                    ),
+                },
+                Commands::Deploy { dry_run } => cmd_deploy(dry_run),
+                Commands::Doctor => cmd_doctor(),
+                Commands::Promote {
+                    from,
+                    module,
+                    commit,
+                    range,
+                } => cmd_promote(
+                    &ensure_env_prefix(&from),
+                    module.as_deref(),
+                    commit.as_deref(),
+                    range.as_deref(),
+                ),
+                Commands::Promotes { module, from } => cmd_promotes(
+                    module.as_deref(),
+                    from.as_deref().map(ensure_env_prefix).as_deref(),
+                ),
+                Commands::Adopt { promote_id } => cmd_adopt(&promote_id),
+                Commands::Status => cmd_status(),
+            }
+        }
     }
+}
+
+fn cmd_init(env_name: &str, url: Option<&str>) -> Result<()> {
+    let dir = if let Some(url) = url {
+        repo::clone_repo(url, env_name)?
+    } else {
+        repo::init_repo(env_name)?
+    };
+
+    println!("wagaya リポジトリを初期化しました:");
+    println!("  パス: {}", dir.display());
+    println!("  環境: env/{}", env_name);
+    Ok(())
 }
 
 fn cmd_env_current() -> Result<()> {
@@ -70,24 +102,28 @@ fn cmd_env_current() -> Result<()> {
 
 fn cmd_env_new(
     name: &str,
-    from: &str,
+    from: Option<String>,
     interactive: bool,
     modules: Option<Vec<String>>,
 ) -> Result<()> {
     use config::load_root_config;
 
-    // Check source branch exists
-    git::ensure_branch_exists(from)?;
+    if let Some(ref from_branch) = from {
+        // Check source branch exists
+        git::ensure_branch_exists(from_branch)?;
+        git::create_branch(name, from_branch)?;
+    } else {
+        // Create from current HEAD
+        let head = git::head_oid()?;
+        git::create_branch(name, &head)?;
+    }
 
-    // Create new branch from source
-    git::create_branch(name, from)?;
     git::checkout(name)?;
 
     // Determine which modules to include
     let selected_modules = if let Some(mods) = modules {
         mods
     } else if interactive {
-        // Load available modules from source
         let root_config = load_root_config()?;
         select_modules_interactive(&root_config.modules)?
     } else {
@@ -105,7 +141,8 @@ fn cmd_env_new(
     git::add(&["wagaya.toml"])?;
     git::commit(&format!("Initialize env {}", name))?;
 
-    println!("新しい環境 {} を作成しました (from {})", name, from);
+    let from_desc = from.as_deref().unwrap_or("HEAD");
+    println!("新しい環境 {} を作成しました (from {})", name, from_desc);
     Ok(())
 }
 
@@ -194,8 +231,10 @@ fn cmd_adopt(promote_id: &str) -> Result<()> {
 fn cmd_status() -> Result<()> {
     let env_name = git::current_env()?;
     let root_config = config::load_root_config()?;
+    let repo_dir = repo::resolve_repo_dir()?;
 
     println!("環境: {}", env_name);
+    println!("リポジトリ: {}", repo_dir.display());
     println!("モジュール数: {}", root_config.modules.len());
     for m in &root_config.modules {
         println!("  - {}", m);

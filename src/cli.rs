@@ -9,6 +9,14 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Commands {
+    /// リポジトリを初期化する
+    Init {
+        /// 最初の環境名 (env/ プレフィックスは省略可)
+        env: String,
+        /// 既存のリモートリポジトリからクローンする
+        #[arg(long)]
+        repo: Option<String>,
+    },
     /// 環境管理
     Env {
         #[command(subcommand)]
@@ -63,9 +71,9 @@ pub enum EnvCommands {
     New {
         /// 新しい環境名 (env/ プレフィックスは省略可)
         name: String,
-        /// ベースとなる環境名 (env/ プレフィックスは省略可)
+        /// ベースとなる環境名 (省略時は現在の HEAD から作成, env/ プレフィックスは省略可)
         #[arg(long)]
-        from: String,
+        from: Option<String>,
         /// 対話的にモジュールを選択する
         #[arg(long)]
         interactive: bool,
