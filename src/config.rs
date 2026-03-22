@@ -85,7 +85,8 @@ pub fn save_module_manifest(module_name: &str, manifest: &ModuleManifest) -> Res
         std::fs::create_dir_all(parent)?;
     }
     let toml_str = toml::to_string_pretty(manifest)?;
-    std::fs::write(&path, toml_str)?;
+    let content = format!("# {}\n{}", module_name, toml_str);
+    std::fs::write(&path, content)?;
     Ok(())
 }
 

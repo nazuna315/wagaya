@@ -44,6 +44,7 @@ modules = [
 各モジュールの deploy 対象、依存関係、必要コマンドを定義する。
 
 ```toml
+# nvim/lsp
 dotfiles = [".config/nvim/lua/lsp.lua"]
 
 depends = ["nvim/core"]
