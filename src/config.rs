@@ -32,7 +32,7 @@ pub fn load_root_config_from(path: &Path) -> Result<RootConfig> {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ModuleManifest {
     pub name: String,
-    pub files: Vec<FileEntry>,
+    pub dotfiles: Vec<FileEntry>,
     #[serde(default)]
     pub depends: Vec<String>,
     #[serde(default)]
@@ -211,7 +211,7 @@ modules = ["zsh", "git", "nvim/core", "nvim/lsp"]
         let toml_str = r#"
 name = "nvim/lsp"
 
-files = [
+dotfiles = [
   { source = "dotfiles/lua/lsp.lua", target = "~/.config/nvim/lua/lsp.lua", mode = "symlink" }
 ]
 
@@ -221,9 +221,9 @@ required_commands = ["nvim", "git", "rg", "fd", "node"]
 "#;
         let manifest: ModuleManifest = toml::from_str(toml_str).unwrap();
         assert_eq!(manifest.name, "nvim/lsp");
-        assert_eq!(manifest.files.len(), 1);
-        assert_eq!(manifest.files[0].source, "dotfiles/lua/lsp.lua");
-        assert_eq!(manifest.files[0].mode, FileMode::Symlink);
+        assert_eq!(manifest.dotfiles.len(), 1);
+        assert_eq!(manifest.dotfiles[0].source, "dotfiles/lua/lsp.lua");
+        assert_eq!(manifest.dotfiles[0].mode, FileMode::Symlink);
         assert_eq!(manifest.depends, vec!["nvim/core"]);
         assert_eq!(
             manifest.required_commands,
@@ -235,7 +235,7 @@ required_commands = ["nvim", "git", "rg", "fd", "node"]
     fn test_parse_module_manifest_minimal() {
         let toml_str = r#"
 name = "git"
-files = [
+dotfiles = [
   { source = "dotfiles/.gitconfig", target = "~/.gitconfig", mode = "copy" }
 ]
 "#;
@@ -243,7 +243,7 @@ files = [
         assert_eq!(manifest.name, "git");
         assert!(manifest.depends.is_empty());
         assert!(manifest.required_commands.is_empty());
-        assert_eq!(manifest.files[0].mode, FileMode::Copy);
+        assert_eq!(manifest.dotfiles[0].mode, FileMode::Copy);
     }
 
     #[test]

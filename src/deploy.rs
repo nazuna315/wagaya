@@ -45,7 +45,7 @@ pub fn run_deploy(dry_run: bool) -> Result<()> {
     // Show deploy plan
     for (module_name, manifest) in &manifests {
         println!("\n[{}]", module_name);
-        for file in &manifest.files {
+        for file in &manifest.dotfiles {
             let target = expand_tilde(&file.target)?;
             let mode_str = match file.mode {
                 FileMode::Symlink => "symlink",
@@ -79,7 +79,7 @@ pub fn run_deploy(dry_run: bool) -> Result<()> {
 fn deploy_module(module_name: &str, manifest: &ModuleManifest) -> Result<()> {
     let module_dir = config::module_dir(module_name);
 
-    for file in &manifest.files {
+    for file in &manifest.dotfiles {
         let source = module_dir.join(&file.source);
         let target = expand_tilde(&file.target)?;
 

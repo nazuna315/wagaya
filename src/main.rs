@@ -286,14 +286,14 @@ fn cmd_add(path: &std::path::Path, module_name: &str) -> Result<()> {
     } else {
         ModuleManifest {
             name: module_name.to_string(),
-            files: vec![],
+            dotfiles: vec![],
             depends: vec![],
             required_commands: vec![],
         }
     };
 
     // 重複チェック
-    if manifest.files.iter().any(|f| f.target == target_tilde) {
+    if manifest.dotfiles.iter().any(|f| f.target == target_tilde) {
         anyhow::bail!(
             "ターゲット '{}' は既にモジュール '{}' に登録されています",
             target_tilde,
@@ -301,7 +301,7 @@ fn cmd_add(path: &std::path::Path, module_name: &str) -> Result<()> {
         );
     }
 
-    manifest.files.push(new_entry);
+    manifest.dotfiles.push(new_entry);
     config::save_module_manifest(module_name, &manifest)?;
 
     // wagaya.toml にモジュールを追加（まだなければ）

@@ -46,7 +46,7 @@ modules = [
 ```toml
 name = "nvim/lsp"
 
-files = [
+dotfiles = [
   { source = "dotfiles/lua/lsp.lua", target = "~/.config/nvim/lua/lsp.lua", mode = "symlink" }
 ]
 
