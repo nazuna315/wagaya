@@ -67,7 +67,8 @@ pub fn init_repo(env_name: &str) -> Result<PathBuf> {
 }
 
 /// 既存のリモートリポジトリからクローンする
-pub fn clone_repo(url: &str, env_name: &str) -> Result<PathBuf> {
+/// from_branch: コピー元のブランチ (env/xxx 形式)
+pub fn clone_repo(url: &str, env_name: &str, from_branch: &str) -> Result<PathBuf> {
     let dir = resolve_repo_dir()?;
 
     if dir.join(".git").exists() {
@@ -81,15 +82,24 @@ pub fn clone_repo(url: &str, env_name: &str) -> Result<PathBuf> {
     let dir_str = dir.to_string_lossy().to_string();
     run_git_at_cwd(&["clone", url, &dir_str])?;
 
-    // env ブランチに切り替えまたは作成
-    let branch_name = format!("env/{}", env_name);
-    let branch_exists = run_git_in(&dir, &["rev-parse", "--verify", &branch_name]).is_ok();
+    // コピー元ブランチの存在確認
+    run_git_in(
+        &dir,
+        &["rev-parse", "--verify", &format!("origin/{}", from_branch)],
+    )
+    .map_err(|_| anyhow::anyhow!("リモートにブランチ '{}' が見つかりません", from_branch))?;
 
-    if branch_exists {
-        run_git_in(&dir, &["checkout", &branch_name])?;
-    } else {
-        run_git_in(&dir, &["checkout", "-b", &branch_name])?;
-    }
+    // コピー元をチェックアウトし、そこから新しい env ブランチを作成
+    let new_branch = format!("env/{}", env_name);
+    run_git_in(
+        &dir,
+        &[
+            "checkout",
+            "-b",
+            &new_branch,
+            &format!("origin/{}", from_branch),
+        ],
+    )?;
 
     Ok(dir)
 }

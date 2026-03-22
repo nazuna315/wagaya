@@ -11,11 +11,14 @@ pub struct Cli {
 pub enum Commands {
     /// リポジトリを初期化する
     Init {
-        /// 最初の環境名 (env/ プレフィックスは省略可)
+        /// 環境名 (env/ プレフィックスは省略可)
         env: String,
         /// 既存のリモートリポジトリからクローンする
-        #[arg(long)]
+        #[arg(long, requires = "from")]
         repo: Option<String>,
+        /// コピー元の環境名 (--repo 時は必須, env/ プレフィックスは省略可)
+        #[arg(long, requires = "repo")]
+        from: Option<String>,
     },
     /// 現在の環境名を表示する
     Env,

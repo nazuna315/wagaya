@@ -81,8 +81,8 @@ export WAGAYA_DIR=~/dotfiles
 # 新規作成
 wagaya init macbook
 
-# 既存のリモートリポジトリからクローン
-wagaya init macbook --repo git@github.com:user/dotfiles.git
+# 既存のリモートリポジトリからクローン (--from でコピー元ブランチを指定)
+wagaya init macbook --repo git@github.com:user/dotfiles.git --from work-linux
 ```
 
 環境名の `env/` プレフィックスは全コマンド共通で省略可能（自動で付与される）。

@@ -34,9 +34,14 @@ fn main() -> Result<()> {
 
     match cli.command {
         // init はリポジトリが存在しない状態で実行するので enter_repo しない
-        Commands::Init { env, repo: url } => {
+        Commands::Init {
+            env,
+            repo: url,
+            from,
+        } => {
             let env_name = strip_env_prefix(&env);
-            cmd_init(env_name, url.as_deref())
+            let from_branch = from.as_deref().map(ensure_env_prefix);
+            cmd_init(env_name, url.as_deref(), from_branch.as_deref())
         }
         // add はファイルパスを enter_repo 前に絶対パスに解決する必要がある
         Commands::Add { file, module } => {
@@ -82,9 +87,10 @@ fn main() -> Result<()> {
     }
 }
 
-fn cmd_init(env_name: &str, url: Option<&str>) -> Result<()> {
+fn cmd_init(env_name: &str, url: Option<&str>, from: Option<&str>) -> Result<()> {
     let dir = if let Some(url) = url {
-        repo::clone_repo(url, env_name)?
+        let from_branch = from.expect("--repo 指定時は --from が必須です");
+        repo::clone_repo(url, env_name, from_branch)?
     } else {
         repo::init_repo(env_name)?
     };
