@@ -17,11 +17,8 @@ pub enum Commands {
         #[arg(long)]
         repo: Option<String>,
     },
-    /// 環境管理
-    Env {
-        #[command(subcommand)]
-        command: EnvCommands,
-    },
+    /// 現在の環境名を表示する
+    Env,
     /// モジュールを展開する
     Deploy {
         /// 実際には展開せず計画のみ表示
@@ -100,25 +97,5 @@ pub enum PatchCommands {
         /// ソース環境でフィルタ (env/ プレフィックスは省略可)
         #[arg(long)]
         from: Option<String>,
-    },
-}
-
-#[derive(Subcommand)]
-pub enum EnvCommands {
-    /// 現在の環境を表示する
-    Current,
-    /// 新しい環境を作成する
-    New {
-        /// 新しい環境名 (env/ プレフィックスは省略可)
-        name: String,
-        /// ベースとなる環境名 (省略時は現在の HEAD から作成, env/ プレフィックスは省略可)
-        #[arg(long)]
-        from: Option<String>,
-        /// 対話的にモジュールを選択する
-        #[arg(long)]
-        interactive: bool,
-        /// 含めるモジュール (複数指定可)
-        #[arg(long = "module", num_args = 1)]
-        modules: Option<Vec<String>>,
     },
 }

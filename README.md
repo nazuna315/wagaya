@@ -45,6 +45,7 @@ modules = [
 
 ```toml
 # nvim/lsp
+
 dotfiles = [".config/nvim/lua/lsp.lua"]
 
 depends = ["nvim/core"]
@@ -88,31 +89,13 @@ wagaya init macbook --repo git@github.com:user/dotfiles.git
 
 ## CLI コマンド
 
-### `wagaya env current`
+### `wagaya env`
 
 現在の環境名を表示する。
 
 ```bash
-$ wagaya env current
+$ wagaya env
 macbook
-```
-
-### `wagaya env new`
-
-新しい環境ブランチを作成する。`--from` を省略すると現在の HEAD から作成される。
-
-```bash
-# 現在の HEAD から新規作成
-wagaya env new new-laptop
-
-# 既存の環境から作成
-wagaya env new new-laptop --from macbook
-
-# 対話的にモジュールを選択
-wagaya env new new-laptop --from macbook --interactive
-
-# 特定のモジュールを指定
-wagaya env new new-laptop --from macbook --module zsh --module git
 ```
 
 ### `wagaya add`
