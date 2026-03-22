@@ -9,16 +9,21 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Commands {
-    /// リポジトリを初期化する
+    /// リポジトリを新規作成する
+    New {
+        /// 環境名 (env/ プレフィックスは省略可)
+        env: String,
+    },
+    /// リモートリポジトリからクローンして環境を作成する
     Init {
         /// 環境名 (env/ プレフィックスは省略可)
         env: String,
-        /// 既存のリモートリポジトリからクローンする
-        #[arg(long, requires = "from")]
-        repo: Option<String>,
-        /// コピー元の環境名 (--repo 時は必須, env/ プレフィックスは省略可)
-        #[arg(long, requires = "repo")]
-        from: Option<String>,
+        /// リモートリポジトリの URL
+        #[arg(long)]
+        repo: String,
+        /// コピー元の環境名 (env/ プレフィックスは省略可)
+        #[arg(long)]
+        from: String,
     },
     /// 現在の環境名を表示する
     Env,

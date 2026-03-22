@@ -33,15 +33,15 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
-        // init はリポジトリが存在しない状態で実行するので enter_repo しない
-        Commands::Init {
-            env,
-            repo: url,
-            from,
-        } => {
+        // new / init はリポジトリが存在しない状態で実行するので enter_repo しない
+        Commands::New { env } => {
             let env_name = strip_env_prefix(&env);
-            let from_branch = from.as_deref().map(ensure_env_prefix);
-            cmd_init(env_name, url.as_deref(), from_branch.as_deref())
+            cmd_new(env_name)
+        }
+        Commands::Init { env, repo, from } => {
+            let env_name = strip_env_prefix(&env);
+            let from_branch = ensure_env_prefix(&from);
+            cmd_init(env_name, &repo, &from_branch)
         }
         // add はファイルパスを enter_repo 前に絶対パスに解決する必要がある
         Commands::Add { file, module } => {
@@ -54,7 +54,9 @@ fn main() -> Result<()> {
         other => {
             repo::enter_repo()?;
             match other {
-                Commands::Init { .. } | Commands::Add { .. } => unreachable!(),
+                Commands::New { .. } | Commands::Init { .. } | Commands::Add { .. } => {
+                    unreachable!()
+                }
                 Commands::Env => cmd_env(),
                 Commands::Deploy { dry_run } => cmd_deploy(dry_run),
                 Commands::Doctor => cmd_doctor(),
@@ -87,17 +89,20 @@ fn main() -> Result<()> {
     }
 }
 
-fn cmd_init(env_name: &str, url: Option<&str>, from: Option<&str>) -> Result<()> {
-    let dir = if let Some(url) = url {
-        let from_branch = from.expect("--repo 指定時は --from が必須です");
-        repo::clone_repo(url, env_name, from_branch)?
-    } else {
-        repo::init_repo(env_name)?
-    };
-
-    println!("wagaya リポジトリを初期化しました:");
+fn cmd_new(env_name: &str) -> Result<()> {
+    let dir = repo::init_repo(env_name)?;
+    println!("wagaya リポジトリを作成しました:");
     println!("  パス: {}", dir.display());
     println!("  環境: env/{}", env_name);
+    Ok(())
+}
+
+fn cmd_init(env_name: &str, url: &str, from_branch: &str) -> Result<()> {
+    let dir = repo::clone_repo(url, env_name, from_branch)?;
+    println!("wagaya リポジトリをクローンしました:");
+    println!("  パス: {}", dir.display());
+    println!("  環境: env/{}", env_name);
+    println!("  コピー元: {}", from_branch);
     Ok(())
 }
 

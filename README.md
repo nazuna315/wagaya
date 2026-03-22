@@ -71,17 +71,21 @@ wagaya はリポジトリを固定のパスで管理する。デフォルトは 
 export WAGAYA_DIR=~/dotfiles
 ```
 
-すべてのコマンド（`init` 以外）は自動的にこのリポジトリ内で実行される。どのディレクトリからでも `wagaya` コマンドを利用できる。
+すべてのコマンド（`new` / `init` 以外）は自動的にこのリポジトリ内で実行される。どのディレクトリからでも `wagaya` コマンドを利用できる。
+
+### `wagaya new`
+
+リポジトリを新規作成し、環境ブランチを作成する。
+
+```bash
+wagaya new macbook
+```
 
 ### `wagaya init`
 
-リポジトリを初期化し、最初の環境ブランチを作成する。
+リモートリポジトリからクローンし、既存の環境をベースに新しい環境ブランチを作成する。
 
 ```bash
-# 新規作成
-wagaya init macbook
-
-# 既存のリモートリポジトリからクローン (--from でコピー元ブランチを指定)
 wagaya init macbook --repo git@github.com:user/dotfiles.git --from work-linux
 ```
 

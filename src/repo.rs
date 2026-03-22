@@ -110,7 +110,7 @@ pub fn enter_repo() -> Result<()> {
     if !dir.join(".git").exists() {
         anyhow::bail!(
             "wagaya リポジトリが初期化されていません。\n\
-             まず `wagaya init <env名>` を実行してください。\n\
+             まず `wagaya new <env名>` を実行してください。\n\
              パス: {}",
             dir.display()
         );
