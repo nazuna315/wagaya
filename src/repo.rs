@@ -1,9 +1,14 @@
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 
-/// wagaya リポジトリのデフォルトパス
+/// wagaya リポジトリのデフォルトパス ($XDG_DATA_HOME/wagaya or ~/.local/share/wagaya)
 fn default_repo_dir() -> Result<PathBuf> {
-    let data_dir = dirs::data_dir().context("データディレクトリを取得できません")?;
+    let data_dir = if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
+        PathBuf::from(xdg)
+    } else {
+        let home = dirs::home_dir().context("ホームディレクトリを取得できません")?;
+        home.join(".local").join("share")
+    };
     Ok(data_dir.join("wagaya"))
 }
 
