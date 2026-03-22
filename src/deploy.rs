@@ -122,9 +122,9 @@ fn deploy_symlink(source: &Path, target: &Path, module_name: &str) -> Result<()>
         // 既存のシンボリックリンクを削除して再作成
         std::fs::remove_file(target)?;
     } else if target.exists() {
-        // 既存の通常ファイルは上書きしない（安全側）
+        // 既存のファイル/ディレクトリは上書きしない（安全側）
         anyhow::bail!(
-            "ターゲット '{}' は既にファイルとして存在します (module: {})。\
+            "ターゲット '{}' は既に存在します (module: {})。\
              手動で削除してから再実行してください。",
             target.display(),
             module_name

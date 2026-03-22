@@ -90,6 +90,34 @@ pub fn expand_tilde(path: &str) -> Result<PathBuf> {
     }
 }
 
+/// 絶対パスをチルダ形式に短縮する (e.g. /Users/foo/.config -> ~/.config)
+pub fn to_tilde_path(path: &Path) -> String {
+    if let Some(home) = dirs::home_dir() {
+        if let Ok(rest) = path.strip_prefix(&home) {
+            return format!("~/{}", rest.display());
+        }
+    }
+    path.display().to_string()
+}
+
+/// module manifest を保存する
+pub fn save_module_manifest(module_name: &str, manifest: &ModuleManifest) -> Result<()> {
+    let path = module_manifest_path(module_name);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let toml_str = toml::to_string_pretty(manifest)?;
+    std::fs::write(&path, toml_str)?;
+    Ok(())
+}
+
+/// wagaya.toml を保存する
+pub fn save_root_config(config: &RootConfig) -> Result<()> {
+    let toml_str = toml::to_string_pretty(config)?;
+    std::fs::write("wagaya.toml", toml_str)?;
+    Ok(())
+}
+
 /// 依存関係を解決し、トポロジカルソートされたモジュール一覧を返す
 pub fn resolve_dependencies(modules: &[String]) -> Result<Vec<String>> {
     use std::collections::{HashMap, HashSet, VecDeque};

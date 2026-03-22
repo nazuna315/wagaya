@@ -38,11 +38,18 @@ fn main() -> Result<()> {
             let env_name = strip_env_prefix(&env);
             cmd_init(env_name, url.as_deref())
         }
+        // add はファイルパスを enter_repo 前に絶対パスに解決する必要がある
+        Commands::Add { file, module } => {
+            let abs_path = std::fs::canonicalize(&file)
+                .map_err(|_| anyhow::anyhow!("パスが見つかりません: {}", file))?;
+            repo::enter_repo()?;
+            cmd_add(&abs_path, &module)
+        }
         // それ以外のコマンドはリポジトリに移動してから実行
         other => {
             repo::enter_repo()?;
             match other {
-                Commands::Init { .. } => unreachable!(),
+                Commands::Init { .. } | Commands::Add { .. } => unreachable!(),
                 Commands::Env { command } => match command {
                     EnvCommands::Current => cmd_env_current(),
                     EnvCommands::New {
@@ -201,6 +208,145 @@ fn select_modules_interactive(available: &[String]) -> Result<Vec<String>> {
         .filter(|(_, &s)| s)
         .map(|(m, _)| m.clone())
         .collect())
+}
+
+fn cmd_add(path: &std::path::Path, module_name: &str) -> Result<()> {
+    use config::{FileEntry, FileMode, ModuleManifest};
+
+    let is_dir = path.is_dir();
+    let is_file = path.is_file();
+
+    if !is_dir && !is_file {
+        anyhow::bail!(
+            "指定されたパスはファイルでもディレクトリでもありません: {}",
+            path.display()
+        );
+    }
+
+    let entry_name = path
+        .file_name()
+        .ok_or_else(|| anyhow::anyhow!("パス名を取得できません"))?
+        .to_string_lossy();
+
+    // module ディレクトリ内の配置先: modules/<module>/files/<name>
+    let module_dir = config::module_dir(module_name);
+    let files_dir = module_dir.join("files");
+    std::fs::create_dir_all(&files_dir)?;
+
+    let source_rel = format!("files/{}", entry_name);
+    let dest_in_repo = module_dir.join(&source_rel);
+
+    // 既に同名エントリがあるかチェック
+    if dest_in_repo.exists() {
+        anyhow::bail!(
+            "モジュール内に同名のエントリが既に存在します: {}",
+            dest_in_repo.display()
+        );
+    }
+
+    // リポジトリにコピー
+    if is_dir {
+        copy_dir_recursive(path, &dest_in_repo)?;
+    } else {
+        std::fs::copy(path, &dest_in_repo)?;
+    }
+
+    // target パスをチルダ形式に
+    let target_tilde = config::to_tilde_path(path);
+
+    let new_entry = FileEntry {
+        source: source_rel,
+        target: target_tilde.clone(),
+        mode: FileMode::Symlink,
+    };
+
+    // manifest の読み込みまたは新規作成
+    let manifest_path = config::module_manifest_path(module_name);
+    let mut manifest = if manifest_path.exists() {
+        config::load_module_manifest(module_name)?
+    } else {
+        ModuleManifest {
+            name: module_name.to_string(),
+            files: vec![],
+            depends: vec![],
+            required_commands: vec![],
+        }
+    };
+
+    // 重複チェック
+    if manifest.files.iter().any(|f| f.target == target_tilde) {
+        anyhow::bail!(
+            "ターゲット '{}' は既にモジュール '{}' に登録されています",
+            target_tilde,
+            module_name
+        );
+    }
+
+    manifest.files.push(new_entry);
+    config::save_module_manifest(module_name, &manifest)?;
+
+    // wagaya.toml にモジュールを追加（まだなければ）
+    let mut root_config = config::load_root_config()?;
+    if !root_config.modules.contains(&module_name.to_string()) {
+        root_config.modules.push(module_name.to_string());
+        config::save_root_config(&root_config)?;
+    }
+
+    // 元パスをシンボリックリンクに張り替え
+    let abs_source = std::fs::canonicalize(&dest_in_repo)?;
+
+    if is_dir {
+        std::fs::remove_dir_all(path)?;
+    } else {
+        std::fs::remove_file(path)?;
+    }
+
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&abs_source, path).map_err(|e| {
+        anyhow::anyhow!(
+            "シンボリックリンクの作成に失敗しました: {} -> {} ({})\n\
+             ヒント: ファイルシステムの権限を確認してください。",
+            abs_source.display(),
+            path.display(),
+            e
+        )
+    })?;
+
+    #[cfg(not(unix))]
+    {
+        if is_dir {
+            copy_dir_recursive(&abs_source, path)?;
+        } else {
+            std::fs::copy(&abs_source, path)?;
+        }
+    }
+
+    let kind = if is_dir { "directory" } else { "file" };
+    println!(
+        "{} -> {} (symlink, {})",
+        target_tilde,
+        dest_in_repo.display(),
+        kind
+    );
+    println!("モジュール '{}' に追加しました。", module_name);
+
+    Ok(())
+}
+
+/// ディレクトリを再帰的にコピーする
+fn copy_dir_recursive(src: &std::path::Path, dst: &std::path::Path) -> Result<()> {
+    std::fs::create_dir_all(dst)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let src_path = entry.path();
+        let dst_path = dst.join(entry.file_name());
+        if src_path.is_dir() {
+            copy_dir_recursive(&src_path, &dst_path)?;
+        } else {
+            std::fs::copy(&src_path, &dst_path)?;
+        }
+    }
+    Ok(())
 }
 
 fn cmd_deploy(dry_run: bool) -> Result<()> {

@@ -59,6 +59,14 @@ pub enum Commands {
         /// promote ID
         promote_id: String,
     },
+    /// 既存ファイルをモジュールに追加し、元の場所にシンボリックリンクを張る
+    Add {
+        /// 追加するファイルのパス
+        file: String,
+        /// 追加先のモジュール名
+        #[arg(long)]
+        module: String,
+    },
     /// 現在の環境の概要を表示する
     Status,
 }

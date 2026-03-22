@@ -118,6 +118,24 @@ wagaya env new new-laptop --from macbook --interactive
 wagaya env new new-laptop --from macbook --module zsh --module git
 ```
 
+### `wagaya add`
+
+既存のファイルやディレクトリをモジュールに取り込み、元の場所にシンボリックリンクを張る。モジュールが存在しなければ自動作成される。
+
+```bash
+# ファイルを追加
+wagaya add ~/.gitconfig --module git
+
+# ディレクトリごと追加 (後から追加されたファイルも自動的に管理下に入る)
+wagaya add ~/.config/nvim --module nvim/core
+```
+
+動作:
+1. ファイルまたはディレクトリを `modules/<module>/files/` にコピー
+2. manifest.toml にエントリを追加（モジュールが未作成なら新規作成）
+3. wagaya.toml にモジュールを追加（未登録なら）
+4. 元のパスを削除し、リポジトリ内へのシンボリックリンクに張り替え
+
 ### `wagaya deploy`
 
 現在の環境の `wagaya.toml` に定義されたモジュールを展開する。
