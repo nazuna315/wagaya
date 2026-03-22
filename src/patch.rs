@@ -5,10 +5,10 @@ use crate::error::WagayaError;
 use crate::git;
 
 // ============================================================
-// promote
+// patch create
 // ============================================================
 
-pub fn run_promote(
+pub fn run_patch_create(
     from: &str,
     module: Option<&str>,
     commit_oid: Option<&str>,
@@ -56,13 +56,13 @@ pub fn run_promote(
         anyhow::bail!("選択された範囲に差分がありません");
     }
 
-    // Create promote commit:
+    // Create patch commit:
     // 1. Read B0 tree into index
     // 2. Apply patch to index
     // 3. Write tree
     // 4. Create commit with B0 as parent
 
-    let promote_id = generate_promote_id();
+    let patch_id = generate_patch_id();
 
     let modules_str = module.unwrap_or("*").to_string();
     let env_name = from.strip_prefix("env/").unwrap_or(from);
@@ -70,24 +70,24 @@ pub fn run_promote(
     let user = std::env::var("USER").unwrap_or_else(|_| "unknown".to_string());
 
     let title = if let Some(m) = module {
-        format!("Promote {} from {}", m, from)
+        format!("Patch {} from {}", m, from)
     } else {
-        format!("Promote from {}", from)
+        format!("Patch from {}", from)
     };
 
     let source_commits_str = source_commits.join(",");
 
     let message = format!(
         "{title}\n\n\
-         Wagaya-Promote-Id: {promote_id}\n\
+         Wagaya-Patch-Id: {patch_id}\n\
          Wagaya-Source-Env: {from}\n\
          Wagaya-Source-Commits: {source_commits_str}\n\
          Wagaya-Base-Commit: {base_oid}\n\
-         Wagaya-Promoted-By: {user}\n\
+         Wagaya-Patched-By: {user}\n\
          Wagaya-Modules: {modules_str}\n\
-         Wagaya-Kind: promote",
+         Wagaya-Kind: patch",
         title = title,
-        promote_id = promote_id,
+        patch_id = patch_id,
         from = from,
         source_commits_str = source_commits_str,
         base_oid = base_oid,
@@ -95,15 +95,15 @@ pub fn run_promote(
         modules_str = modules_str,
     );
 
-    // Create the promote commit using a temp index
-    let promote_commit = create_promote_commit(&base_oid, &patch, &message)?;
+    // Create the patch commit using a temp index
+    let patch_commit = create_patch_commit(&base_oid, &patch, &message)?;
 
     // Store in custom ref
-    let ref_name = format!("refs/wagaya/promotes/{}", promote_id);
-    git::update_ref(&ref_name, &promote_commit)?;
+    let ref_name = format!("refs/wagaya/patches/{}", patch_id);
+    git::update_ref(&ref_name, &patch_commit)?;
 
-    println!("Promote object を作成しました:");
-    println!("  ID: {}", promote_id);
+    println!("Patch object を作成しました:");
+    println!("  ID: {}", patch_id);
     println!("  Ref: {}", ref_name);
     println!("  Source: {} ({})", from, env_name);
     if let Some(m) = module {
@@ -160,9 +160,9 @@ fn collect_source_commits(
     anyhow::bail!("--commit, --range, または --module のいずれかを指定してください");
 }
 
-fn create_promote_commit(base_oid: &str, patch: &str, message: &str) -> Result<String> {
+fn create_patch_commit(base_oid: &str, patch: &str, message: &str) -> Result<String> {
     // Use GIT_INDEX_FILE env to work with a temp index
-    let tmp_index = std::env::temp_dir().join(format!("wagaya-promote-{}.idx", std::process::id()));
+    let tmp_index = std::env::temp_dir().join(format!("wagaya-patch-{}.idx", std::process::id()));
 
     let result = (|| -> Result<String> {
         // Read base tree into temp index
@@ -239,7 +239,7 @@ fn run_git_with_env_and_stdin(
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
 }
 
-fn generate_promote_id() -> String {
+fn generate_patch_id() -> String {
     // nanoid without _ and -
     let alphabet: Vec<char> = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
         .chars()
@@ -248,14 +248,14 @@ fn generate_promote_id() -> String {
 }
 
 // ============================================================
-// promotes list
+// patch list
 // ============================================================
 
-pub fn run_promotes(module_filter: Option<&str>, from_filter: Option<&str>) -> Result<()> {
-    let refs = git::list_promote_refs()?;
+pub fn run_patch_list(module_filter: Option<&str>, from_filter: Option<&str>) -> Result<()> {
+    let refs = git::list_patch_refs()?;
 
     if refs.is_empty() {
-        println!("promote object はありません。");
+        println!("patch object はありません。");
         return Ok(());
     }
 
@@ -283,17 +283,17 @@ pub fn run_promotes(module_filter: Option<&str>, from_filter: Option<&str>) -> R
         if count > 0 {
             println!();
         }
-        println!("ID:      {}", trailers.promote_id);
+        println!("ID:      {}", trailers.patch_id);
         println!("Title:   {}", title);
         println!("Source:  {}", trailers.source_env);
-        println!("By:      {}", trailers.promoted_by);
+        println!("By:      {}", trailers.patched_by);
         println!("Modules: {}", trailers.modules.join(", "));
         println!("Commits: {}", trailers.source_commits.join(", "));
         count += 1;
     }
 
     if count == 0 {
-        println!("条件に合う promote object はありません。");
+        println!("条件に合う patch object はありません。");
     }
 
     Ok(())
@@ -303,31 +303,31 @@ pub fn run_promotes(module_filter: Option<&str>, from_filter: Option<&str>) -> R
 // apply
 // ============================================================
 
-pub fn run_apply(promote_id: &str) -> Result<()> {
+pub fn run_apply(patch_id: &str) -> Result<()> {
     // Ensure we're on an env branch
     let env_name = git::current_env()?;
 
     // Check for duplicate apply
-    if git::has_applied(promote_id)? {
-        return Err(WagayaError::DuplicateApply(promote_id.to_string()).into());
+    if git::has_applied(patch_id)? {
+        return Err(WagayaError::DuplicateApply(patch_id.to_string()).into());
     }
 
-    // Read promote object
-    let ref_name = format!("refs/wagaya/promotes/{}", promote_id);
-    let promote_oid = git::read_ref(&ref_name)
-        .map_err(|_| WagayaError::PromoteNotFound(promote_id.to_string()))?;
+    // Read patch object
+    let ref_name = format!("refs/wagaya/patches/{}", patch_id);
+    let patch_oid =
+        git::read_ref(&ref_name).map_err(|_| WagayaError::PatchNotFound(patch_id.to_string()))?;
 
-    let message = git::commit_message(&promote_oid)?;
+    let message = git::commit_message(&patch_oid)?;
     let trailers = git::parse_trailers(&message);
 
-    if trailers.kind != "promote" {
-        anyhow::bail!("指定された ref は promote object ではありません");
+    if trailers.kind != "patch" {
+        anyhow::bail!("指定された ref は patch object ではありません");
     }
 
     let base_oid = &trailers.base_commit;
 
     // Generate diff(B0, P)
-    let patch = git::diff(base_oid, &promote_oid)?;
+    let patch = git::diff(base_oid, &patch_oid)?;
 
     if patch.is_empty() {
         println!("差分がないため、apply は不要です。");
@@ -337,35 +337,32 @@ pub fn run_apply(promote_id: &str) -> Result<()> {
     // Apply patch to current working tree
     git::apply_patch(&patch).map_err(|e| {
         WagayaError::PatchApplyFailed(format!(
-            "promote '{}' の変更を現在の環境に適用できませんでした。\n\
+            "patch '{}' の変更を現在の環境に適用できませんでした。\n\
              手動でのマージが必要な場合があります。\n詳細: {}",
-            promote_id, e
+            patch_id, e
         ))
     })?;
 
     // Create apply commit
-    let title = message.lines().next().unwrap_or("promote");
+    let title = message.lines().next().unwrap_or("patch");
     let apply_message = format!(
         "Apply: {title}\n\n\
-         Wagaya-Applied-Promote-Id: {promote_id}\n\
+         Wagaya-Applied-Patch-Id: {patch_id}\n\
          Wagaya-Origin-Env: {source_env}\n\
-         Wagaya-Promoted-By: {promoted_by}\n\
+         Wagaya-Patched-By: {patched_by}\n\
          Wagaya-Modules: {modules}\n\
          Wagaya-Kind: apply",
         title = title,
-        promote_id = promote_id,
+        patch_id = patch_id,
         source_env = trailers.source_env,
-        promoted_by = trailers.promoted_by,
+        patched_by = trailers.patched_by,
         modules = trailers.modules.join(","),
     );
 
     git::add(&["."])?;
     git::commit(&apply_message)?;
 
-    println!(
-        "Promote '{}' を環境 {} に適用しました。",
-        promote_id, env_name
-    );
+    println!("Patch '{}' を環境 {} に適用しました。", patch_id, env_name);
     println!("  Source: {}", trailers.source_env);
     println!("  Modules: {}", trailers.modules.join(", "));
 

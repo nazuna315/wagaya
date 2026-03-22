@@ -162,7 +162,7 @@ pub fn apply_patch(patch: &str) -> Result<()> {
 }
 
 // ============================================================
-// Tree / Commit creation (for promote objects)
+// Tree / Commit creation (for patch objects)
 // ============================================================
 
 /// 現在のindexからtree objectを作る
@@ -193,12 +193,12 @@ pub fn read_ref(ref_name: &str) -> Result<String> {
     run_git(&["rev-parse", ref_name])
 }
 
-/// refs/wagaya/promotes/ 配下のref一覧を返す
-pub fn list_promote_refs() -> Result<Vec<(String, String)>> {
+/// refs/wagaya/patches/ 配下のref一覧を返す
+pub fn list_patch_refs() -> Result<Vec<(String, String)>> {
     let output = run_git(&[
         "for-each-ref",
         "--format=%(refname) %(objectname)",
-        "refs/wagaya/promotes/",
+        "refs/wagaya/patches/",
     ])?;
     if output.is_empty() {
         return Ok(vec![]);
@@ -217,7 +217,7 @@ pub fn list_promote_refs() -> Result<Vec<(String, String)>> {
 }
 
 // ============================================================
-// Stash-like index manipulation for promote
+// Stash-like index manipulation for patch
 // ============================================================
 
 /// 指定コミットのtreeでindexを読み込む
@@ -237,22 +237,22 @@ pub fn read_tree_reset(tree_ish: &str) -> Result<()> {
 // ============================================================
 
 #[derive(Debug, Clone, Default)]
-pub struct PromoteTrailers {
-    pub promote_id: String,
+pub struct PatchTrailers {
+    pub patch_id: String,
     pub source_env: String,
     pub source_commits: Vec<String>,
     pub base_commit: String,
-    pub promoted_by: String,
+    pub patched_by: String,
     pub modules: Vec<String>,
     pub kind: String,
 }
 
-pub fn parse_trailers(message: &str) -> PromoteTrailers {
-    let mut trailers = PromoteTrailers::default();
+pub fn parse_trailers(message: &str) -> PatchTrailers {
+    let mut trailers = PatchTrailers::default();
     for line in message.lines() {
         let line = line.trim();
-        if let Some(val) = line.strip_prefix("Wagaya-Promote-Id:") {
-            trailers.promote_id = val.trim().to_string();
+        if let Some(val) = line.strip_prefix("Wagaya-Patch-Id:") {
+            trailers.patch_id = val.trim().to_string();
         } else if let Some(val) = line.strip_prefix("Wagaya-Source-Env:") {
             trailers.source_env = val.trim().to_string();
         } else if let Some(val) = line.strip_prefix("Wagaya-Source-Commits:") {
@@ -263,8 +263,8 @@ pub fn parse_trailers(message: &str) -> PromoteTrailers {
                 .collect();
         } else if let Some(val) = line.strip_prefix("Wagaya-Base-Commit:") {
             trailers.base_commit = val.trim().to_string();
-        } else if let Some(val) = line.strip_prefix("Wagaya-Promoted-By:") {
-            trailers.promoted_by = val.trim().to_string();
+        } else if let Some(val) = line.strip_prefix("Wagaya-Patched-By:") {
+            trailers.patched_by = val.trim().to_string();
         } else if let Some(val) = line.strip_prefix("Wagaya-Modules:") {
             trailers.modules = val
                 .trim()
@@ -280,9 +280,9 @@ pub fn parse_trailers(message: &str) -> PromoteTrailers {
 
 #[derive(Debug, Clone, Default)]
 pub struct ApplyTrailers {
-    pub applied_promote_id: String,
+    pub applied_patch_id: String,
     pub origin_env: String,
-    pub promoted_by: String,
+    pub patched_by: String,
     pub modules: Vec<String>,
     pub kind: String,
 }
@@ -291,12 +291,12 @@ pub fn parse_apply_trailers(message: &str) -> ApplyTrailers {
     let mut trailers = ApplyTrailers::default();
     for line in message.lines() {
         let line = line.trim();
-        if let Some(val) = line.strip_prefix("Wagaya-Applied-Promote-Id:") {
-            trailers.applied_promote_id = val.trim().to_string();
+        if let Some(val) = line.strip_prefix("Wagaya-Applied-Patch-Id:") {
+            trailers.applied_patch_id = val.trim().to_string();
         } else if let Some(val) = line.strip_prefix("Wagaya-Origin-Env:") {
             trailers.origin_env = val.trim().to_string();
-        } else if let Some(val) = line.strip_prefix("Wagaya-Promoted-By:") {
-            trailers.promoted_by = val.trim().to_string();
+        } else if let Some(val) = line.strip_prefix("Wagaya-Patched-By:") {
+            trailers.patched_by = val.trim().to_string();
         } else if let Some(val) = line.strip_prefix("Wagaya-Modules:") {
             trailers.modules = val
                 .trim()
@@ -310,13 +310,13 @@ pub fn parse_apply_trailers(message: &str) -> ApplyTrailers {
     trailers
 }
 
-/// 現在のブランチの履歴に指定promote_idのapplyが存在するか
-pub fn has_applied(promote_id: &str) -> Result<bool> {
+/// 現在のブランチの履歴に指定patch_idのapplyが存在するか
+pub fn has_applied(patch_id: &str) -> Result<bool> {
     let output = run_git(&["log", "--format=%B", "HEAD"])?;
     for line in output.lines() {
         let line = line.trim();
-        if let Some(val) = line.strip_prefix("Wagaya-Applied-Promote-Id:") {
-            if val.trim() == promote_id {
+        if let Some(val) = line.strip_prefix("Wagaya-Applied-Patch-Id:") {
+            if val.trim() == patch_id {
                 return Ok(true);
             }
         }
@@ -333,41 +333,41 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_parse_promote_trailers() {
-        let message = r#"Promote nvim/lsp from env/macbook
+    fn test_parse_patch_trailers() {
+        let message = r#"Patch nvim/lsp from env/macbook
 
-Wagaya-Promote-Id: rm1S24kaWzddSGOz4YfTW
+Wagaya-Patch-Id: rm1S24kaWzddSGOz4YfTW
 Wagaya-Source-Env: env/macbook
 Wagaya-Source-Commits: abc1234,def5678
 Wagaya-Base-Commit: 0001111
-Wagaya-Promoted-By: user@example.com
+Wagaya-Patched-By: user@example.com
 Wagaya-Modules: nvim/lsp
-Wagaya-Kind: promote
+Wagaya-Kind: patch
 "#;
         let t = parse_trailers(message);
-        assert_eq!(t.promote_id, "rm1S24kaWzddSGOz4YfTW");
+        assert_eq!(t.patch_id, "rm1S24kaWzddSGOz4YfTW");
         assert_eq!(t.source_env, "env/macbook");
         assert_eq!(t.source_commits, vec!["abc1234", "def5678"]);
         assert_eq!(t.base_commit, "0001111");
-        assert_eq!(t.promoted_by, "user@example.com");
+        assert_eq!(t.patched_by, "user@example.com");
         assert_eq!(t.modules, vec!["nvim/lsp"]);
-        assert_eq!(t.kind, "promote");
+        assert_eq!(t.kind, "patch");
     }
 
     #[test]
     fn test_parse_apply_trailers() {
-        let message = r#"Apply promote rm1S24kaWzddSGOz4YfTW
+        let message = r#"Apply patch rm1S24kaWzddSGOz4YfTW
 
-Wagaya-Applied-Promote-Id: rm1S24kaWzddSGOz4YfTW
+Wagaya-Applied-Patch-Id: rm1S24kaWzddSGOz4YfTW
 Wagaya-Origin-Env: env/macbook
-Wagaya-Promoted-By: user@example.com
+Wagaya-Patched-By: user@example.com
 Wagaya-Modules: nvim/lsp
 Wagaya-Kind: apply
 "#;
         let t = parse_apply_trailers(message);
-        assert_eq!(t.applied_promote_id, "rm1S24kaWzddSGOz4YfTW");
+        assert_eq!(t.applied_patch_id, "rm1S24kaWzddSGOz4YfTW");
         assert_eq!(t.origin_env, "env/macbook");
-        assert_eq!(t.promoted_by, "user@example.com");
+        assert_eq!(t.patched_by, "user@example.com");
         assert_eq!(t.modules, vec!["nvim/lsp"]);
         assert_eq!(t.kind, "apply");
     }
@@ -375,15 +375,15 @@ Wagaya-Kind: apply
     #[test]
     fn test_parse_trailers_empty() {
         let t = parse_trailers("just a message\nno trailers here");
-        assert_eq!(t.promote_id, "");
+        assert_eq!(t.patch_id, "");
         assert_eq!(t.kind, "");
     }
 
     #[test]
     fn test_parse_trailers_with_whitespace() {
-        let message = "Wagaya-Promote-Id:  abc123  \nWagaya-Kind:  promote  ";
+        let message = "Wagaya-Patch-Id:  abc123  \nWagaya-Kind:  patch  ";
         let t = parse_trailers(message);
-        assert_eq!(t.promote_id, "abc123");
-        assert_eq!(t.kind, "promote");
+        assert_eq!(t.patch_id, "abc123");
+        assert_eq!(t.kind, "patch");
     }
 }

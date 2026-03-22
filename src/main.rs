@@ -6,14 +6,14 @@ mod doctor;
 mod error;
 #[allow(dead_code)]
 mod git;
-mod promote;
+mod patch;
 #[allow(dead_code)]
 mod repo;
 
 use anyhow::Result;
 use clap::Parser;
 
-use cli::{Cli, Commands, EnvCommands, ModuleCommands, PromoteCommands};
+use cli::{Cli, Commands, EnvCommands, ModuleCommands, PatchCommands};
 
 /// 環境名に env/ プレフィックスがなければ自動で付与する
 fn ensure_env_prefix(name: &str) -> String {
@@ -66,24 +66,24 @@ fn main() -> Result<()> {
                 },
                 Commands::Deploy { dry_run } => cmd_deploy(dry_run),
                 Commands::Doctor => cmd_doctor(),
-                Commands::Promote { command } => match command {
-                    PromoteCommands::Create {
+                Commands::Patch { command } => match command {
+                    PatchCommands::Create {
                         from,
                         module,
                         commit,
                         range,
-                    } => cmd_promote(
+                    } => cmd_patch_create(
                         &ensure_env_prefix(&from),
                         module.as_deref(),
                         commit.as_deref(),
                         range.as_deref(),
                     ),
-                    PromoteCommands::List { module, from } => cmd_promotes(
+                    PatchCommands::List { module, from } => cmd_patch_list(
                         module.as_deref(),
                         from.as_deref().map(ensure_env_prefix).as_deref(),
                     ),
                 },
-                Commands::Apply { promote_id } => cmd_apply(&promote_id),
+                Commands::Apply { patch_id } => cmd_apply(&patch_id),
                 Commands::Module { command } => match command {
                     ModuleCommands::Add { names } => cmd_module_add(&names),
                     ModuleCommands::Remove { names } => cmd_module_remove(&names),
@@ -376,21 +376,21 @@ fn cmd_doctor() -> Result<()> {
     doctor::run_doctor()
 }
 
-fn cmd_promote(
+fn cmd_patch_create(
     from: &str,
     module: Option<&str>,
     commit: Option<&str>,
     range: Option<&str>,
 ) -> Result<()> {
-    promote::run_promote(from, module, commit, range)
+    patch::run_patch_create(from, module, commit, range)
 }
 
-fn cmd_promotes(module: Option<&str>, from: Option<&str>) -> Result<()> {
-    promote::run_promotes(module, from)
+fn cmd_patch_list(module: Option<&str>, from: Option<&str>) -> Result<()> {
+    patch::run_patch_list(module, from)
 }
 
-fn cmd_apply(promote_id: &str) -> Result<()> {
-    promote::run_apply(promote_id)
+fn cmd_apply(patch_id: &str) -> Result<()> {
+    patch::run_apply(patch_id)
 }
 
 fn cmd_module_add(names: &[String]) -> Result<()> {

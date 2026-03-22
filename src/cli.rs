@@ -30,15 +30,15 @@ pub enum Commands {
     },
     /// 不足コマンドを診断する
     Doctor,
-    /// promote object の管理
-    Promote {
+    /// patch object の管理
+    Patch {
         #[command(subcommand)]
-        command: PromoteCommands,
+        command: PatchCommands,
     },
-    /// promote object を現在の環境に適用する
+    /// patch object を現在の環境に適用する
     Apply {
-        /// promote ID
-        promote_id: String,
+        /// patch ID
+        patch_id: String,
     },
     /// 既存ファイルをモジュールに追加し、元の場所にシンボリックリンクを張る
     Add {
@@ -76,8 +76,8 @@ pub enum ModuleCommands {
 }
 
 #[derive(Subcommand)]
-pub enum PromoteCommands {
-    /// promote object を作成する
+pub enum PatchCommands {
+    /// patch object を作成する
     Create {
         /// ソース環境名 (env/ プレフィックスは省略可)
         #[arg(long)]
@@ -92,7 +92,7 @@ pub enum PromoteCommands {
         #[arg(long)]
         range: Option<String>,
     },
-    /// promote object 一覧を表示する
+    /// patch object 一覧を表示する
     List {
         /// モジュールでフィルタ
         #[arg(long)]

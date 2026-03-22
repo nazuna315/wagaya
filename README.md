@@ -1,22 +1,22 @@
 # wagaya
 
-dotfiles 管理用 CLI ツール。複数環境の dotfiles を Git ベースで管理し、環境ごとに独立して進化させつつ、価値のある変更だけを shared promote object として昇格・共有できる。
+dotfiles 管理用 CLI ツール。複数環境の dotfiles を Git ベースで管理し、環境ごとに独立して進化させつつ、価値のある変更だけを shared patch object として昇格・共有できる。
 
 ## コンセプト: branch-per-env モデル
 
 - 中央の `main` ブランチは使わない
 - 各環境は `env/<name>` ブランチが長寿命の正本
 - 各 env branch では普通に commit / push する
-- 共有したい変更は **promote object** として昇格させる
-- 他の環境は promote object を **apply** して取り込む
+- 共有したい変更は **patch object** として昇格させる
+- 他の環境は patch object を **apply** して取り込む
 
 ```
 env/macbook  ──●──●──●──●──  (通常の作業)
                         │
-                   promote (特定の変更を抽出)
+                   patch (特定の変更を抽出)
                         │
                         ▼
-              refs/wagaya/promotes/<id>
+              refs/wagaya/patches/<id>
                         │
                    apply (別の環境に適用)
                         │
@@ -195,51 +195,51 @@ $ wagaya doctor
   - node (required by: nvim/lsp)
 ```
 
-### `wagaya promote`
+### `wagaya patch`
 
-promote object の作成と一覧表示。
+patch object の作成と一覧表示。
 
-#### `wagaya promote create`
+#### `wagaya patch create`
 
-任意の環境の push 済み履歴から promote object を作成する。
+任意の環境の push 済み履歴から patch object を作成する。
 
 ```bash
-# モジュール単位で promote
-wagaya promote create --from macbook --module nvim/lsp
+# モジュール単位で patch
+wagaya patch create --from macbook --module nvim/lsp
 
-# 特定のコミットを promote
-wagaya promote create --from macbook --commit abc1234
+# 特定のコミットを patch
+wagaya patch create --from macbook --commit abc1234
 
-# コミット範囲を promote
-wagaya promote create --from macbook --range abc1234..def5678 --module nvim/lsp
+# コミット範囲を patch
+wagaya patch create --from macbook --range abc1234..def5678 --module nvim/lsp
 ```
 
-promote object は `refs/wagaya/promotes/<id>` に custom ref として保存される。
+patch object は `refs/wagaya/patches/<id>` に custom ref として保存される。
 
-#### `wagaya promote list`
+#### `wagaya patch list`
 
-promote object の一覧を表示する。
+patch object の一覧を表示する。
 
 ```bash
-wagaya promote list                     # 全一覧
-wagaya promote list --module nvim/lsp   # モジュールでフィルタ
-wagaya promote list --from macbook      # ソース環境でフィルタ
+wagaya patch list                     # 全一覧
+wagaya patch list --module nvim/lsp   # モジュールでフィルタ
+wagaya patch list --from macbook      # ソース環境でフィルタ
 ```
 
 ### `wagaya apply`
 
-promote object を現在の環境に適用する。
+patch object を現在の環境に適用する。
 
 ```bash
-wagaya apply <promote_id>
+wagaya apply <patch_id>
 ```
 
 動作:
-1. promote object から base (B0) と promoted commit (P) を取得
+1. patch object から base (B0) と patched commit (P) を取得
 2. `diff(B0, P)` を現在の環境の HEAD に適用
 3. apply commit を作成 (トレーラー付き)
 
-重複防止: 同じ promote_id は二重に apply できない。
+重複防止: 同じ patch_id は二重に apply できない。
 
 ### `wagaya status`
 
@@ -288,7 +288,7 @@ $ wagaya status
 
 - `--continue` / `--abort` による apply のコンフリクト解決
 - TUI ベースの対話的モジュール選択
-- `promote` の push / fetch (`git push origin refs/wagaya/promotes/*`)
+- `patch` の push / fetch (`git push origin refs/wagaya/patches/*`)
 - overlay 機能 (環境固有の上書きレイヤー)
 - status / diff の充実 (deploy 済みファイルの差分表示)
 - GitBackend trait による git2 への差し替え
