@@ -86,7 +86,7 @@ wagaya new macbook
 リモートリポジトリからクローンし、既存の環境をベースに新しい環境ブランチを作成する。
 
 ```bash
-wagaya init macbook --repo git@github.com:user/dotfiles.git --from work-linux
+wagaya init macbook --remote git@github.com:user/dotfiles.git --from work-linux
 ```
 
 環境名の `env/` プレフィックスは全コマンド共通で省略可能（自動で付与される）。

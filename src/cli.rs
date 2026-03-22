@@ -20,7 +20,7 @@ pub enum Commands {
         env: String,
         /// リモートリポジトリの URL
         #[arg(long)]
-        repo: String,
+        remote: String,
         /// コピー元の環境名 (env/ プレフィックスは省略可)
         #[arg(long)]
         from: String,

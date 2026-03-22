@@ -38,10 +38,10 @@ fn main() -> Result<()> {
             let env_name = strip_env_prefix(&env);
             cmd_new(env_name)
         }
-        Commands::Init { env, repo, from } => {
+        Commands::Init { env, remote, from } => {
             let env_name = strip_env_prefix(&env);
             let from_branch = ensure_env_prefix(&from);
-            cmd_init(env_name, &repo, &from_branch)
+            cmd_init(env_name, &remote, &from_branch)
         }
         // add はファイルパスを enter_repo 前に絶対パスに解決する必要がある
         Commands::Add { file, module } => {
