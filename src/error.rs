@@ -9,7 +9,7 @@ pub enum WagayaError {
     ManifestParseError { module: String, detail: String },
     GitError(String),
     PromoteNotFound(String),
-    DuplicateAdopt(String),
+    DuplicateApply(String),
     PatchApplyFailed(String),
     CommandNotFound(Vec<String>),
     InvalidTargetPath(String),
@@ -39,8 +39,8 @@ impl fmt::Display for WagayaError {
             Self::PromoteNotFound(id) => {
                 write!(f, "promote object が見つかりません: {}", id)
             }
-            Self::DuplicateAdopt(id) => {
-                write!(f, "promote '{}' は既に採用済みです", id)
+            Self::DuplicateApply(id) => {
+                write!(f, "promote '{}' は既に適用済みです", id)
             }
             Self::PatchApplyFailed(msg) => {
                 write!(f, "パッチの適用に失敗しました: {}", msg)

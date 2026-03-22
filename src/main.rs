@@ -83,7 +83,7 @@ fn main() -> Result<()> {
                         from.as_deref().map(ensure_env_prefix).as_deref(),
                     ),
                 },
-                Commands::Adopt { promote_id } => cmd_adopt(&promote_id),
+                Commands::Apply { promote_id } => cmd_apply(&promote_id),
                 Commands::Module { command } => match command {
                     ModuleCommands::Add { names } => cmd_module_add(&names),
                     ModuleCommands::Remove { names } => cmd_module_remove(&names),
@@ -389,8 +389,8 @@ fn cmd_promotes(module: Option<&str>, from: Option<&str>) -> Result<()> {
     promote::run_promotes(module, from)
 }
 
-fn cmd_adopt(promote_id: &str) -> Result<()> {
-    promote::run_adopt(promote_id)
+fn cmd_apply(promote_id: &str) -> Result<()> {
+    promote::run_apply(promote_id)
 }
 
 fn cmd_module_add(names: &[String]) -> Result<()> {

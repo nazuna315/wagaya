@@ -8,7 +8,7 @@ dotfiles 管理用 CLI ツール。複数環境の dotfiles を Git ベースで
 - 各環境は `env/<name>` ブランチが長寿命の正本
 - 各 env branch では普通に commit / push する
 - 共有したい変更は **promote object** として昇格させる
-- 他の環境は promote object を **adopt** して取り込む
+- 他の環境は promote object を **apply** して取り込む
 
 ```
 env/macbook  ──●──●──●──●──  (通常の作業)
@@ -18,7 +18,7 @@ env/macbook  ──●──●──●──●──  (通常の作業)
                         ▼
               refs/wagaya/promotes/<id>
                         │
-                   adopt (別の環境に適用)
+                   apply (別の環境に適用)
                         │
                         ▼
 env/work-linux ──●──●──●──●──
@@ -226,20 +226,20 @@ wagaya promote list --module nvim/lsp   # モジュールでフィルタ
 wagaya promote list --from macbook      # ソース環境でフィルタ
 ```
 
-### `wagaya adopt`
+### `wagaya apply`
 
-promote object を現在の環境に採用する。
+promote object を現在の環境に適用する。
 
 ```bash
-wagaya adopt <promote_id>
+wagaya apply <promote_id>
 ```
 
 動作:
 1. promote object から base (B0) と promoted commit (P) を取得
 2. `diff(B0, P)` を現在の環境の HEAD に適用
-3. adopt commit を作成 (トレーラー付き)
+3. apply commit を作成 (トレーラー付き)
 
-重複防止: 同じ promote_id は二重に adopt できない。
+重複防止: 同じ promote_id は二重に apply できない。
 
 ### `wagaya status`
 
@@ -286,7 +286,7 @@ $ wagaya status
 
 ## 今後の拡張候補
 
-- `--continue` / `--abort` による adopt のコンフリクト解決
+- `--continue` / `--abort` による apply のコンフリクト解決
 - TUI ベースの対話的モジュール選択
 - `promote` の push / fetch (`git push origin refs/wagaya/promotes/*`)
 - overlay 機能 (環境固有の上書きレイヤー)

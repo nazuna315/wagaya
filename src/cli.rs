@@ -35,8 +35,8 @@ pub enum Commands {
         #[command(subcommand)]
         command: PromoteCommands,
     },
-    /// promote object を現在の環境に採用する
-    Adopt {
+    /// promote object を現在の環境に適用する
+    Apply {
         /// promote ID
         promote_id: String,
     },

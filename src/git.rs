@@ -279,20 +279,20 @@ pub fn parse_trailers(message: &str) -> PromoteTrailers {
 }
 
 #[derive(Debug, Clone, Default)]
-pub struct AdoptTrailers {
-    pub adopted_promote_id: String,
+pub struct ApplyTrailers {
+    pub applied_promote_id: String,
     pub origin_env: String,
     pub promoted_by: String,
     pub modules: Vec<String>,
     pub kind: String,
 }
 
-pub fn parse_adopt_trailers(message: &str) -> AdoptTrailers {
-    let mut trailers = AdoptTrailers::default();
+pub fn parse_apply_trailers(message: &str) -> ApplyTrailers {
+    let mut trailers = ApplyTrailers::default();
     for line in message.lines() {
         let line = line.trim();
-        if let Some(val) = line.strip_prefix("Wagaya-Adopted-Promote-Id:") {
-            trailers.adopted_promote_id = val.trim().to_string();
+        if let Some(val) = line.strip_prefix("Wagaya-Applied-Promote-Id:") {
+            trailers.applied_promote_id = val.trim().to_string();
         } else if let Some(val) = line.strip_prefix("Wagaya-Origin-Env:") {
             trailers.origin_env = val.trim().to_string();
         } else if let Some(val) = line.strip_prefix("Wagaya-Promoted-By:") {
@@ -310,12 +310,12 @@ pub fn parse_adopt_trailers(message: &str) -> AdoptTrailers {
     trailers
 }
 
-/// 現在のブランチの履歴に指定promote_idのadoptが存在するか
-pub fn has_adopted(promote_id: &str) -> Result<bool> {
+/// 現在のブランチの履歴に指定promote_idのapplyが存在するか
+pub fn has_applied(promote_id: &str) -> Result<bool> {
     let output = run_git(&["log", "--format=%B", "HEAD"])?;
     for line in output.lines() {
         let line = line.trim();
-        if let Some(val) = line.strip_prefix("Wagaya-Adopted-Promote-Id:") {
+        if let Some(val) = line.strip_prefix("Wagaya-Applied-Promote-Id:") {
             if val.trim() == promote_id {
                 return Ok(true);
             }
@@ -355,21 +355,21 @@ Wagaya-Kind: promote
     }
 
     #[test]
-    fn test_parse_adopt_trailers() {
-        let message = r#"Adopt promote rm1S24kaWzddSGOz4YfTW
+    fn test_parse_apply_trailers() {
+        let message = r#"Apply promote rm1S24kaWzddSGOz4YfTW
 
-Wagaya-Adopted-Promote-Id: rm1S24kaWzddSGOz4YfTW
+Wagaya-Applied-Promote-Id: rm1S24kaWzddSGOz4YfTW
 Wagaya-Origin-Env: env/macbook
 Wagaya-Promoted-By: user@example.com
 Wagaya-Modules: nvim/lsp
-Wagaya-Kind: adopt
+Wagaya-Kind: apply
 "#;
-        let t = parse_adopt_trailers(message);
-        assert_eq!(t.adopted_promote_id, "rm1S24kaWzddSGOz4YfTW");
+        let t = parse_apply_trailers(message);
+        assert_eq!(t.applied_promote_id, "rm1S24kaWzddSGOz4YfTW");
         assert_eq!(t.origin_env, "env/macbook");
         assert_eq!(t.promoted_by, "user@example.com");
         assert_eq!(t.modules, vec!["nvim/lsp"]);
-        assert_eq!(t.kind, "adopt");
+        assert_eq!(t.kind, "apply");
     }
 
     #[test]

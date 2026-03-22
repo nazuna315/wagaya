@@ -300,16 +300,16 @@ pub fn run_promotes(module_filter: Option<&str>, from_filter: Option<&str>) -> R
 }
 
 // ============================================================
-// adopt
+// apply
 // ============================================================
 
-pub fn run_adopt(promote_id: &str) -> Result<()> {
+pub fn run_apply(promote_id: &str) -> Result<()> {
     // Ensure we're on an env branch
     let env_name = git::current_env()?;
 
-    // Check for duplicate adoption
-    if git::has_adopted(promote_id)? {
-        return Err(WagayaError::DuplicateAdopt(promote_id.to_string()).into());
+    // Check for duplicate apply
+    if git::has_applied(promote_id)? {
+        return Err(WagayaError::DuplicateApply(promote_id.to_string()).into());
     }
 
     // Read promote object
@@ -330,7 +330,7 @@ pub fn run_adopt(promote_id: &str) -> Result<()> {
     let patch = git::diff(base_oid, &promote_oid)?;
 
     if patch.is_empty() {
-        println!("差分がないため、adopt は不要です。");
+        println!("差分がないため、apply は不要です。");
         return Ok(());
     }
 
@@ -343,15 +343,15 @@ pub fn run_adopt(promote_id: &str) -> Result<()> {
         ))
     })?;
 
-    // Create adopt commit
+    // Create apply commit
     let title = message.lines().next().unwrap_or("promote");
-    let adopt_message = format!(
-        "Adopt: {title}\n\n\
-         Wagaya-Adopted-Promote-Id: {promote_id}\n\
+    let apply_message = format!(
+        "Apply: {title}\n\n\
+         Wagaya-Applied-Promote-Id: {promote_id}\n\
          Wagaya-Origin-Env: {source_env}\n\
          Wagaya-Promoted-By: {promoted_by}\n\
          Wagaya-Modules: {modules}\n\
-         Wagaya-Kind: adopt",
+         Wagaya-Kind: apply",
         title = title,
         promote_id = promote_id,
         source_env = trailers.source_env,
@@ -360,10 +360,10 @@ pub fn run_adopt(promote_id: &str) -> Result<()> {
     );
 
     git::add(&["."])?;
-    git::commit(&adopt_message)?;
+    git::commit(&apply_message)?;
 
     println!(
-        "Promote '{}' を環境 {} に採用しました。",
+        "Promote '{}' を環境 {} に適用しました。",
         promote_id, env_name
     );
     println!("  Source: {}", trailers.source_env);
