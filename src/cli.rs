@@ -1,0 +1,76 @@
+use clap::{Parser, Subcommand};
+
+#[derive(Parser)]
+#[command(name = "wagaya", about = "dotfiles 管理用 CLI ツール")]
+pub struct Cli {
+    #[command(subcommand)]
+    pub command: Commands,
+}
+
+#[derive(Subcommand)]
+pub enum Commands {
+    /// 環境管理
+    Env {
+        #[command(subcommand)]
+        command: EnvCommands,
+    },
+    /// モジュールを展開する
+    Deploy {
+        /// 実際には展開せず計画のみ表示
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// 不足コマンドを診断する
+    Doctor,
+    /// promote object を作成する
+    Promote {
+        /// ソース環境ブランチ
+        #[arg(long)]
+        from: String,
+        /// 対象モジュール
+        #[arg(long)]
+        module: Option<String>,
+        /// 対象コミット
+        #[arg(long)]
+        commit: Option<String>,
+        /// コミット範囲 (a..b)
+        #[arg(long)]
+        range: Option<String>,
+    },
+    /// promote object 一覧を表示する
+    Promotes {
+        /// モジュールでフィルタ
+        #[arg(long)]
+        module: Option<String>,
+        /// ソース環境でフィルタ
+        #[arg(long)]
+        from: Option<String>,
+    },
+    /// promote object を現在の環境に採用する
+    Adopt {
+        /// promote ID
+        promote_id: String,
+    },
+    /// 現在の環境の概要を表示する
+    Status,
+}
+
+#[derive(Subcommand)]
+pub enum EnvCommands {
+    /// 現在の環境を表示する
+    Current,
+    /// 新しい環境を作成する
+    New {
+        /// 新しいブランチ名 (env/xxx)
+        name: String,
+        /// ベースとなる環境ブランチ
+        #[arg(long)]
+        from: String,
+        /// 対話的にモジュールを選択する
+        #[arg(long)]
+        interactive: bool,
+        /// 含めるモジュール (複数指定可)
+        #[arg(long = "module", num_args = 1)]
+        modules: Option<Vec<String>>,
+    },
+}
