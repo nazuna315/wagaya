@@ -102,16 +102,16 @@ $ wagaya env
 macbook
 ```
 
-### `wagaya add`
+### `wagaya manage`
 
-既存のファイルやディレクトリをモジュールに取り込み、元の場所にシンボリックリンクを張る。モジュールが存在しなければ自動作成される。
+既存のファイルやディレクトリを管理対象に追加し、元の場所にシンボリックリンクを張る。モジュールが存在しなければ自動作成される。
 
 ```bash
-# ファイルを追加
-wagaya add ~/.gitconfig --module git
+# ファイルを管理対象に追加
+wagaya manage ~/.gitconfig --module git
 
 # ディレクトリごと追加 (後から追加されたファイルも自動的に管理下に入る)
-wagaya add ~/.config/nvim --module nvim/core
+wagaya manage ~/.config/nvim --module nvim/core
 ```
 
 動作:
@@ -122,20 +122,20 @@ wagaya add ~/.config/nvim --module nvim/core
 
 配置例:
 ```
-wagaya add ~/.gitconfig --module git
+wagaya manage ~/.gitconfig --module git
   → modules/git/dotfiles/.gitconfig
 
-wagaya add ~/.config/nvim --module nvim/core
+wagaya manage ~/.config/nvim --module nvim/core
   → modules/nvim/core/dotfiles/.config/nvim/
 ```
 
-### `wagaya forget`
+### `wagaya unmanage`
 
-`add` の逆操作。管理対象からファイル/ディレクトリを除外し、シンボリックリンクを削除して元の場所に実体を復元する。
+`manage` の逆操作。管理対象からファイル/ディレクトリを除外し、シンボリックリンクを削除して元の場所に実体を復元する。
 
 ```bash
-wagaya forget ~/.gitconfig --module git
-wagaya forget ~/.config/nvim --module nvim/core
+wagaya unmanage ~/.gitconfig --module git
+wagaya unmanage ~/.config/nvim --module nvim/core
 ```
 
 動作:

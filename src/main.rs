@@ -43,15 +43,15 @@ fn main() -> Result<()> {
             let from_branch = ensure_env_prefix(&from);
             cmd_init(env_name, &remote, &from_branch)
         }
-        // add はファイルパスを enter_repo 前に絶対パスに解決する必要がある
-        Commands::Add { file, module } => {
+        // manage はファイルパスを enter_repo 前に絶対パスに解決する必要がある
+        Commands::Manage { file, module } => {
             let abs_path = std::fs::canonicalize(&file)
                 .map_err(|_| anyhow::anyhow!("パスが見つかりません: {}", file))?;
             repo::enter_repo()?;
-            cmd_add(&abs_path, &module)
+            cmd_manage(&abs_path, &module)
         }
-        // forget はパスをホーム相対に解決してから enter_repo
-        Commands::Forget { file, module } => {
+        // unmanage はパスをホーム相対に解決してから enter_repo
+        Commands::Unmanage { file, module } => {
             let home = dirs::home_dir()
                 .ok_or_else(|| anyhow::anyhow!("ホームディレクトリを取得できません"))?;
             let abs_path = if std::path::Path::new(&file).is_absolute() {
@@ -70,7 +70,7 @@ fn main() -> Result<()> {
                 .to_string_lossy()
                 .to_string();
             repo::enter_repo()?;
-            cmd_forget(&entry, &module)
+            cmd_unmanage(&entry, &module)
         }
         // それ以外のコマンドはリポジトリに移動してから実行
         other => {
@@ -78,8 +78,8 @@ fn main() -> Result<()> {
             match other {
                 Commands::New { .. }
                 | Commands::Init { .. }
-                | Commands::Add { .. }
-                | Commands::Forget { .. } => {
+                | Commands::Manage { .. }
+                | Commands::Unmanage { .. } => {
                     unreachable!()
                 }
                 Commands::Env => cmd_env(),
@@ -143,7 +143,7 @@ fn cmd_env() -> Result<()> {
     Ok(())
 }
 
-fn cmd_add(path: &std::path::Path, module_name: &str) -> Result<()> {
+fn cmd_manage(path: &std::path::Path, module_name: &str) -> Result<()> {
     use config::ModuleManifest;
 
     let is_dir = path.is_dir();
@@ -263,7 +263,7 @@ fn cmd_add(path: &std::path::Path, module_name: &str) -> Result<()> {
     Ok(())
 }
 
-fn cmd_forget(entry: &str, module_name: &str) -> Result<()> {
+fn cmd_unmanage(entry: &str, module_name: &str) -> Result<()> {
     // manifest を読み込み
     let manifest_path = config::module_manifest_path(module_name);
     if !manifest_path.exists() {

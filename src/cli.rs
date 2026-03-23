@@ -42,8 +42,8 @@ pub enum Commands {
         #[command(subcommand)]
         command: PatchCommands,
     },
-    /// 既存ファイルをモジュールに追加し、元の場所にシンボリックリンクを張る
-    Add {
+    /// ファイル/ディレクトリを管理対象に追加し、元の場所にシンボリックリンクを張る
+    Manage {
         /// 追加するファイルのパス
         file: String,
         /// 追加先のモジュール名
@@ -51,7 +51,7 @@ pub enum Commands {
         module: String,
     },
     /// 管理対象からファイル/ディレクトリを除外し、元の場所に実体を復元する
-    Forget {
+    Unmanage {
         /// 除外するパス (ホームからの相対パス or 絶対パス)
         file: String,
         /// 対象モジュール名
