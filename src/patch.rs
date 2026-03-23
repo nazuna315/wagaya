@@ -275,17 +275,17 @@ pub fn run_patch_list(module_filter: Option<&str>, from_filter: Option<&str>) ->
         let trailers = git::parse_trailers(&message);
 
         // Filter by module
-        if let Some(mf) = module_filter {
-            if !trailers.modules.iter().any(|m| m == mf) {
-                continue;
-            }
+        if let Some(mf) = module_filter
+            && !trailers.modules.iter().any(|m| m == mf)
+        {
+            continue;
         }
 
         // Filter by source env
-        if let Some(ff) = from_filter {
-            if trailers.source_env != ff {
-                continue;
-            }
+        if let Some(ff) = from_filter
+            && trailers.source_env != ff
+        {
+            continue;
         }
 
         let title = message.lines().next().unwrap_or("(no title)");

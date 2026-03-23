@@ -143,12 +143,12 @@ pub fn resolve_dependencies(modules: &[String]) -> Result<Vec<String>> {
         sorted.push(m.clone());
         // m に依存しているモジュールの in_degree を減らす
         for (other, manifest) in &manifests {
-            if manifest.depends.contains(&m) {
-                if let Some(deg) = in_degree.get_mut(other) {
-                    *deg -= 1;
-                    if *deg == 0 {
-                        queue.push_back(other.clone());
-                    }
+            if manifest.depends.contains(&m)
+                && let Some(deg) = in_degree.get_mut(other)
+            {
+                *deg -= 1;
+                if *deg == 0 {
+                    queue.push_back(other.clone());
                 }
             }
         }

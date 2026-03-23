@@ -315,10 +315,10 @@ pub fn has_applied(patch_id: &str) -> Result<bool> {
     let output = run_git(&["log", "--format=%B", "HEAD"])?;
     for line in output.lines() {
         let line = line.trim();
-        if let Some(val) = line.strip_prefix("Wagaya-Applied-Patch-Id:") {
-            if val.trim() == patch_id {
-                return Ok(true);
-            }
+        if let Some(val) = line.strip_prefix("Wagaya-Applied-Patch-Id:")
+            && val.trim() == patch_id
+        {
+            return Ok(true);
         }
     }
     Ok(false)

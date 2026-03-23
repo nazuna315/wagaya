@@ -32,10 +32,10 @@ pub fn find_repo_dir() -> Result<PathBuf> {
     if let Ok(dir) = std::env::var("WAGAYA_DIR") {
         return Ok(PathBuf::from(dir));
     }
-    if let Some(xdg) = xdg_repo_dir() {
-        if xdg.join(".git").exists() {
-            return Ok(xdg);
-        }
+    if let Some(xdg) = xdg_repo_dir()
+        && xdg.join(".git").exists()
+    {
+        return Ok(xdg);
     }
     fallback_repo_dir()
 }
@@ -181,11 +181,15 @@ mod tests {
 
     #[test]
     fn test_resolve_repo_dir_with_env_var() {
-        std::env::set_var("WAGAYA_DIR", "/tmp/test-wagaya");
+        unsafe {
+            std::env::set_var("WAGAYA_DIR", "/tmp/test-wagaya");
+        }
         let dir = resolve_repo_dir().unwrap();
         assert_eq!(dir, PathBuf::from("/tmp/test-wagaya"));
         let dir2 = find_repo_dir().unwrap();
         assert_eq!(dir2, PathBuf::from("/tmp/test-wagaya"));
-        std::env::remove_var("WAGAYA_DIR");
+        unsafe {
+            std::env::remove_var("WAGAYA_DIR");
+        }
     }
 }
