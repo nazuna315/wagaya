@@ -84,7 +84,6 @@ fn main() -> Result<()> {
                     ModuleCommands::Remove { names } => cmd_module_remove(&names),
                     ModuleCommands::List => cmd_module_list(),
                 },
-                Commands::Status => cmd_status(),
             }
         }
     }
@@ -413,20 +412,6 @@ fn discover_modules_recursive(
             // manifest.toml がなければサブディレクトリを探索 (nvim/core のようなネスト対応)
             discover_modules_recursive(&path, &module_name, result)?;
         }
-    }
-    Ok(())
-}
-
-fn cmd_status() -> Result<()> {
-    let env_name = git::current_env()?;
-    let root_config = config::load_root_config()?;
-    let repo_dir = repo::find_repo_dir()?;
-
-    println!("環境: {}", env_name);
-    println!("リポジトリ: {}", repo_dir.display());
-    println!("モジュール数: {}", root_config.modules.len());
-    for m in &root_config.modules {
-        println!("  - {}", m);
     }
     Ok(())
 }

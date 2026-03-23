@@ -60,8 +60,6 @@ pub enum Commands {
         #[command(subcommand)]
         command: ModuleCommands,
     },
-    /// 現在の環境の概要を表示する
-    Status,
 }
 
 #[derive(Subcommand)]
