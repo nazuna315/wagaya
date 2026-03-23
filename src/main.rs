@@ -58,6 +58,7 @@ fn main() -> Result<()> {
                     unreachable!()
                 }
                 Commands::Env => cmd_env(),
+                Commands::Home => cmd_home(),
                 Commands::Deploy { dry_run } => cmd_deploy(dry_run),
                 Commands::Doctor => cmd_doctor(),
                 Commands::Patch { command } => match command {
@@ -94,6 +95,12 @@ fn cmd_new(env_name: &str) -> Result<()> {
     println!("wagaya リポジトリを作成しました:");
     println!("  パス: {}", dir.display());
     println!("  環境: env/{}", env_name);
+    Ok(())
+}
+
+fn cmd_home() -> Result<()> {
+    let dir = repo::find_repo_dir()?;
+    println!("{}", dir.display());
     Ok(())
 }
 
