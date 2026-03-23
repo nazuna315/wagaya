@@ -129,6 +129,20 @@ wagaya add ~/.config/nvim --module nvim/core
   → modules/nvim/core/dotfiles/.config/nvim/
 ```
 
+### `wagaya forget`
+
+`add` の逆操作。管理対象からファイル/ディレクトリを除外し、シンボリックリンクを削除して元の場所に実体を復元する。
+
+```bash
+wagaya forget ~/.gitconfig --module git
+wagaya forget ~/.config/nvim --module nvim/core
+```
+
+動作:
+1. シンボリックリンクを削除し、リポジトリ内の実体を元の場所にコピー
+2. リポジトリ内のソースを削除
+3. manifest.toml からエントリを除去
+
 ### `wagaya module`
 
 deploy 対象モジュールの管理。`wagaya.toml` を直接編集する必要はない。

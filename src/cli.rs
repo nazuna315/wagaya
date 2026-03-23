@@ -50,6 +50,14 @@ pub enum Commands {
         #[arg(long)]
         module: String,
     },
+    /// 管理対象からファイル/ディレクトリを除外し、元の場所に実体を復元する
+    Forget {
+        /// 除外するパス (ホームからの相対パス or 絶対パス)
+        file: String,
+        /// 対象モジュール名
+        #[arg(long)]
+        module: String,
+    },
     /// deploy 対象モジュールの管理
     Module {
         #[command(subcommand)]

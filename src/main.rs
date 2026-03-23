@@ -50,11 +50,36 @@ fn main() -> Result<()> {
             repo::enter_repo()?;
             cmd_add(&abs_path, &module)
         }
+        // forget はパスをホーム相対に解決してから enter_repo
+        Commands::Forget { file, module } => {
+            let home = dirs::home_dir()
+                .ok_or_else(|| anyhow::anyhow!("ホームディレクトリを取得できません"))?;
+            let abs_path = if std::path::Path::new(&file).is_absolute() {
+                std::path::PathBuf::from(&file)
+            } else {
+                std::env::current_dir()?.join(&file)
+            };
+            let entry = abs_path
+                .strip_prefix(&home)
+                .map_err(|_| {
+                    anyhow::anyhow!(
+                        "ホームディレクトリ外のパスは指定できません: {}",
+                        abs_path.display()
+                    )
+                })?
+                .to_string_lossy()
+                .to_string();
+            repo::enter_repo()?;
+            cmd_forget(&entry, &module)
+        }
         // それ以外のコマンドはリポジトリに移動してから実行
         other => {
             repo::enter_repo()?;
             match other {
-                Commands::New { .. } | Commands::Init { .. } | Commands::Add { .. } => {
+                Commands::New { .. }
+                | Commands::Init { .. }
+                | Commands::Add { .. }
+                | Commands::Forget { .. } => {
                     unreachable!()
                 }
                 Commands::Env => cmd_env(),
@@ -235,6 +260,73 @@ fn cmd_add(path: &std::path::Path, module_name: &str) -> Result<()> {
     );
     println!("モジュール '{}' に追加しました。", module_name);
 
+    Ok(())
+}
+
+fn cmd_forget(entry: &str, module_name: &str) -> Result<()> {
+    // manifest を読み込み
+    let manifest_path = config::module_manifest_path(module_name);
+    if !manifest_path.exists() {
+        anyhow::bail!("モジュール '{}' が見つかりません", module_name);
+    }
+    let mut manifest = config::load_module_manifest(module_name)?;
+
+    // エントリの存在確認
+    let pos = manifest
+        .dotfiles
+        .iter()
+        .position(|e| e == entry)
+        .ok_or_else(|| {
+            anyhow::anyhow!(
+                "'{}' はモジュール '{}' に登録されていません",
+                entry,
+                module_name
+            )
+        })?;
+
+    // ターゲットパス (シンボリックリンクがあるはずの場所)
+    let target = config::dotfile_target(entry)?;
+    // リポジトリ内のソース
+    let module_dir = config::module_dir(module_name);
+    let source = module_dir.join(config::dotfile_source(entry));
+
+    if !source.exists() {
+        anyhow::bail!("リポジトリ内のソースが見つかりません: {}", source.display());
+    }
+
+    // ターゲットがシンボリックリンクなら削除して実体をコピー
+    if target.is_symlink() {
+        std::fs::remove_file(&target)?;
+        if source.is_dir() {
+            copy_dir_recursive(&source, &target)?;
+        } else {
+            std::fs::copy(&source, &target)?;
+        }
+    } else if !target.exists() {
+        // シンボリックリンクがなければソースから復元
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        if source.is_dir() {
+            copy_dir_recursive(&source, &target)?;
+        } else {
+            std::fs::copy(&source, &target)?;
+        }
+    }
+    // ターゲットが実体ファイルとして既に存在する場合はそのまま
+
+    // リポジトリからソースを削除
+    if source.is_dir() {
+        std::fs::remove_dir_all(&source)?;
+    } else {
+        std::fs::remove_file(&source)?;
+    }
+
+    // manifest からエントリを削除
+    manifest.dotfiles.remove(pos);
+    config::save_module_manifest(module_name, &manifest)?;
+
+    println!("~/{} の管理を解除しました (module: {})", entry, module_name);
     Ok(())
 }
 
