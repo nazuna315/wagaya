@@ -42,11 +42,6 @@ pub enum Commands {
         #[command(subcommand)]
         command: PatchCommands,
     },
-    /// patch object を現在の環境に適用する
-    Apply {
-        /// patch ID
-        patch_id: String,
-    },
     /// 既存ファイルをモジュールに追加し、元の場所にシンボリックリンクを張る
     Add {
         /// 追加するファイルのパス
@@ -96,6 +91,11 @@ pub enum PatchCommands {
         /// コミット範囲 (a..b)
         #[arg(long)]
         range: Option<String>,
+    },
+    /// patch を現在の環境に適用する
+    Apply {
+        /// patch ID
+        patch_id: String,
     },
     /// patch object 一覧を表示する
     List {

@@ -73,12 +73,12 @@ fn main() -> Result<()> {
                         commit.as_deref(),
                         range.as_deref(),
                     ),
+                    PatchCommands::Apply { patch_id } => cmd_apply(&patch_id),
                     PatchCommands::List { module, from } => cmd_patch_list(
                         module.as_deref(),
                         from.as_deref().map(ensure_env_prefix).as_deref(),
                     ),
                 },
-                Commands::Apply { patch_id } => cmd_apply(&patch_id),
                 Commands::Module { command } => match command {
                     ModuleCommands::Add { names } => cmd_module_add(&names),
                     ModuleCommands::Remove { names } => cmd_module_remove(&names),
