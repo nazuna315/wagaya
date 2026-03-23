@@ -1,28 +1,48 @@
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 
-/// wagaya リポジトリのデフォルトパス ($XDG_DATA_HOME/wagaya or ~/.local/share/wagaya)
-fn default_repo_dir() -> Result<PathBuf> {
-    let data_dir = if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
-        PathBuf::from(xdg)
-    } else {
-        let home = dirs::home_dir().context("ホームディレクトリを取得できません")?;
-        home.join(".local").join("share")
-    };
-    Ok(data_dir.join("wagaya"))
+/// ~/.local/share/wagaya (固定のフォールバックパス)
+fn fallback_repo_dir() -> Result<PathBuf> {
+    let home = dirs::home_dir().context("ホームディレクトリを取得できません")?;
+    Ok(home.join(".local").join("share").join("wagaya"))
 }
 
-/// WAGAYA_DIR 環境変数またはデフォルトパスからリポジトリパスを解決する
+/// $XDG_DATA_HOME/wagaya
+fn xdg_repo_dir() -> Option<PathBuf> {
+    std::env::var("XDG_DATA_HOME")
+        .ok()
+        .map(|xdg| PathBuf::from(xdg).join("wagaya"))
+}
+
+/// new / init 用: 新規作成先のパスを決定する
+/// 優先順位: WAGAYA_DIR > $XDG_DATA_HOME/wagaya > ~/.local/share/wagaya
 pub fn resolve_repo_dir() -> Result<PathBuf> {
     if let Ok(dir) = std::env::var("WAGAYA_DIR") {
         return Ok(PathBuf::from(dir));
     }
-    default_repo_dir()
+    if let Some(xdg) = xdg_repo_dir() {
+        return Ok(xdg);
+    }
+    fallback_repo_dir()
+}
+
+/// 既存リポジトリ用: 実在するパスを探す
+/// 優先順位: WAGAYA_DIR > $XDG_DATA_HOME/wagaya (存在する場合) > ~/.local/share/wagaya
+pub fn find_repo_dir() -> Result<PathBuf> {
+    if let Ok(dir) = std::env::var("WAGAYA_DIR") {
+        return Ok(PathBuf::from(dir));
+    }
+    if let Some(xdg) = xdg_repo_dir() {
+        if xdg.join(".git").exists() {
+            return Ok(xdg);
+        }
+    }
+    fallback_repo_dir()
 }
 
 /// リポジトリが初期化済みか確認する
 pub fn is_initialized() -> Result<bool> {
-    let dir = resolve_repo_dir()?;
+    let dir = find_repo_dir()?;
     Ok(dir.join(".git").exists())
 }
 
@@ -106,7 +126,7 @@ pub fn clone_repo(url: &str, env_name: &str, from_branch: &str) -> Result<PathBu
 
 /// 作業ディレクトリを wagaya リポジトリに切り替える
 pub fn enter_repo() -> Result<()> {
-    let dir = resolve_repo_dir()?;
+    let dir = find_repo_dir()?;
     if !dir.join(".git").exists() {
         anyhow::bail!(
             "wagaya リポジトリが初期化されていません。\n\
@@ -154,9 +174,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_default_repo_dir() {
-        let dir = default_repo_dir().unwrap();
-        assert!(dir.to_string_lossy().contains("wagaya"));
+    fn test_fallback_repo_dir() {
+        let dir = fallback_repo_dir().unwrap();
+        assert!(dir.to_string_lossy().ends_with(".local/share/wagaya"));
     }
 
     #[test]
@@ -164,6 +184,8 @@ mod tests {
         std::env::set_var("WAGAYA_DIR", "/tmp/test-wagaya");
         let dir = resolve_repo_dir().unwrap();
         assert_eq!(dir, PathBuf::from("/tmp/test-wagaya"));
+        let dir2 = find_repo_dir().unwrap();
+        assert_eq!(dir2, PathBuf::from("/tmp/test-wagaya"));
         std::env::remove_var("WAGAYA_DIR");
     }
 }

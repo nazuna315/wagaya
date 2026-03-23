@@ -413,7 +413,7 @@ fn discover_modules_recursive(
 fn cmd_status() -> Result<()> {
     let env_name = git::current_env()?;
     let root_config = config::load_root_config()?;
-    let repo_dir = repo::resolve_repo_dir()?;
+    let repo_dir = repo::find_repo_dir()?;
 
     println!("環境: {}", env_name);
     println!("リポジトリ: {}", repo_dir.display());
