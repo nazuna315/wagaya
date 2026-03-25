@@ -250,20 +250,6 @@ wagaya patch apply <patch_id>
 
 重複防止: 同じ patch_id は二重に apply できない。
 
-### `wagaya status`
-
-現在の環境の概要を表示する。
-
-```bash
-$ wagaya status
-環境: macbook
-リポジトリ: /Users/you/.local/share/wagaya
-モジュール数: 4
-  - zsh
-  - git
-  - nvim/core
-  - nvim/lsp
-```
 
 ## リポジトリ構造
 
