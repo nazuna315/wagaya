@@ -63,9 +63,14 @@ required_commands = ["nvim", "git", "rg", "fd", "node"]
 
 ### リポジトリの場所
 
-wagaya はリポジトリを固定のパスで管理する。デフォルトは `~/.local/share/wagaya`。
+wagaya はリポジトリを固定のパスで管理する。
 
-`WAGAYA_DIR` 環境変数でオーバーライド可能:
+パスの優先順位:
+1. `WAGAYA_DIR` 環境変数
+2. `$XDG_DATA_HOME/wagaya`
+3. `~/.local/share/wagaya` (デフォルト)
+
+`WAGAYA_DIR` でオーバーライドする例:
 
 ```bash
 export WAGAYA_DIR=~/dotfiles
@@ -92,6 +97,15 @@ wagaya init macbook --remote git@github.com:user/dotfiles.git --from work-linux
 環境名の `env/` プレフィックスは全コマンド共通で省略可能（自動で付与される）。
 
 ## CLI コマンド
+
+### `wagaya home`
+
+リポジトリのパスを表示する。
+
+```bash
+$ wagaya home
+/Users/you/.local/share/wagaya
+```
 
 ### `wagaya env`
 
@@ -186,7 +200,7 @@ wagaya deploy --dry-run  # 計画のみ表示
 動作:
 1. 依存関係を解決してトポロジカルソート
 2. 各モジュールの `required_commands` を確認 (不足は警告)
-3. ファイルを symlink/copy で展開
+3. ファイルを symlink で展開
 
 安全性:
 - 既存の通常ファイルは上書きしない (手動削除が必要)
@@ -209,7 +223,7 @@ $ wagaya doctor
 
 ### `wagaya patch`
 
-patch object の作成と一覧表示。
+patch の作成・一覧・適用。
 
 #### `wagaya patch create`
 
