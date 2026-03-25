@@ -235,12 +235,12 @@ wagaya patch list --module nvim/lsp   # モジュールでフィルタ
 wagaya patch list --from macbook      # ソース環境でフィルタ
 ```
 
-### `wagaya apply`
+#### `wagaya patch apply`
 
-patch object を現在の環境に適用する。
+patch を現在の環境に適用する。
 
 ```bash
-wagaya apply <patch_id>
+wagaya patch apply <patch_id>
 ```
 
 動作:
