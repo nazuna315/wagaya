@@ -105,8 +105,8 @@ fn main() -> Result<()> {
                     ),
                 },
                 Commands::Module { command } => match command {
-                    ModuleCommands::Add { names } => cmd_module_add(&names),
-                    ModuleCommands::Remove { names } => cmd_module_remove(&names),
+                    ModuleCommands::Use { names } => cmd_module_use(&names),
+                    ModuleCommands::Unuse { names } => cmd_module_unuse(&names),
                     ModuleCommands::List => cmd_module_list(),
                 },
             }
@@ -371,7 +371,7 @@ fn cmd_apply(patch_id: &str) -> Result<()> {
     patch::run_apply(patch_id)
 }
 
-fn cmd_module_add(names: &[String]) -> Result<()> {
+fn cmd_module_use(names: &[String]) -> Result<()> {
     let mut root_config = config::load_root_config()?;
 
     let mut added = vec![];
@@ -413,7 +413,7 @@ fn cmd_module_add(names: &[String]) -> Result<()> {
     Ok(())
 }
 
-fn cmd_module_remove(names: &[String]) -> Result<()> {
+fn cmd_module_unuse(names: &[String]) -> Result<()> {
     let mut root_config = config::load_root_config()?;
 
     let mut removed = vec![];

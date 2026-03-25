@@ -67,14 +67,14 @@ pub enum Commands {
 
 #[derive(Subcommand)]
 pub enum ModuleCommands {
-    /// モジュールを deploy 対象に追加する
-    Add {
+    /// モジュールを deploy 対象にする
+    Use {
         /// モジュール名 (複数指定可)
         #[arg(required = true, num_args = 1..)]
         names: Vec<String>,
     },
-    /// モジュールを deploy 対象から除外する
-    Remove {
+    /// モジュールを deploy 対象から外す
+    Unuse {
         /// モジュール名 (複数指定可)
         #[arg(required = true, num_args = 1..)]
         names: Vec<String>,

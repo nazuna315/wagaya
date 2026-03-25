@@ -148,11 +148,11 @@ wagaya unmanage ~/.config/nvim --module nvim/core
 deploy 対象モジュールの管理。`wagaya.toml` を直接編集する必要はない。
 
 ```bash
-# モジュールを deploy 対象に追加
-wagaya module add git nvim/core
+# モジュールを deploy 対象にする
+wagaya module use git nvim/core
 
-# モジュールを deploy 対象から除外
-wagaya module remove nvim/lsp
+# モジュールを deploy 対象から外す
+wagaya module unuse nvim/lsp
 
 # モジュール一覧を表示 (* = deploy 対象)
 wagaya module list
