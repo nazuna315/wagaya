@@ -348,9 +348,28 @@ fn cmd_unmanage(entry: &str, module_name: &str) -> Result<()> {
 
     // manifest からエントリを削除
     manifest.dotfiles.remove(pos);
-    config::save_module_manifest(module_name, &manifest)?;
 
     println!("~/{} の管理を解除しました (module: {})", entry, module_name);
+
+    if manifest.dotfiles.is_empty() {
+        // dotfiles が空になったのでモジュールごと削除
+        let module_dir = config::module_dir(module_name);
+        if module_dir.exists() {
+            std::fs::remove_dir_all(&module_dir)?;
+        }
+
+        // wagaya.toml からも除外
+        let mut root_config = config::load_root_config()?;
+        if let Some(pos) = root_config.modules.iter().position(|m| m == module_name) {
+            root_config.modules.remove(pos);
+            config::save_root_config(&root_config)?;
+        }
+
+        println!("モジュール '{}' は空になったため削除しました", module_name);
+    } else {
+        config::save_module_manifest(module_name, &manifest)?;
+    }
+
     Ok(())
 }
 

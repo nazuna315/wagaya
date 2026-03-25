@@ -152,6 +152,7 @@ wagaya unmanage ~/.config/nvim --module nvim/core
 1. シンボリックリンクを削除し、リポジトリ内の実体を元の場所にコピー
 2. リポジトリ内のソースを削除
 3. manifest.toml からエントリを除去
+4. モジュールの dotfiles が空になった場合、モジュールディレクトリを削除し wagaya.toml からも除外
 
 ### `wagaya module`
 
