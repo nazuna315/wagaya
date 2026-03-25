@@ -13,7 +13,7 @@ mod repo;
 use anyhow::Result;
 use clap::Parser;
 
-use cli::{Cli, Commands, ModuleCommands, PatchCommands};
+use cli::{Cli, Commands, EnvCommands, ModuleCommands, PatchCommands};
 
 /// 環境名に env/ プレフィックスがなければ自動で付与する
 fn ensure_env_prefix(name: &str) -> String {
@@ -82,7 +82,10 @@ fn main() -> Result<()> {
                 | Commands::Unmanage { .. } => {
                     unreachable!()
                 }
-                Commands::Env => cmd_env(),
+                Commands::Env { command } => match command {
+                    None => cmd_env(),
+                    Some(EnvCommands::List) => cmd_env_list(),
+                },
                 Commands::Home => cmd_home(),
                 Commands::Deploy { dry_run } => cmd_deploy(dry_run),
                 Commands::Doctor => cmd_doctor(),
@@ -140,6 +143,27 @@ fn cmd_init(env_name: &str, url: &str, from_branch: &str) -> Result<()> {
 fn cmd_env() -> Result<()> {
     let env_name = git::current_env()?;
     println!("{}", env_name);
+    Ok(())
+}
+
+fn cmd_env_list() -> Result<()> {
+    let current = git::current_env().ok();
+    let envs = git::list_env_branches()?;
+
+    if envs.is_empty() {
+        println!("環境ブランチがありません。");
+        return Ok(());
+    }
+
+    for env in &envs {
+        let marker = if current.as_deref() == Some(env) {
+            "* "
+        } else {
+            "  "
+        };
+        println!("{}{}", marker, env);
+    }
+
     Ok(())
 }
 

@@ -25,8 +25,11 @@ pub enum Commands {
         #[arg(long)]
         from: String,
     },
-    /// 現在の環境名を表示する
-    Env,
+    /// 環境の管理
+    Env {
+        #[command(subcommand)]
+        command: Option<EnvCommands>,
+    },
     /// リポジトリのパスを表示する
     Home,
     /// モジュールを展開する
@@ -80,6 +83,12 @@ pub enum ModuleCommands {
         names: Vec<String>,
     },
     /// モジュール一覧を表示する
+    List,
+}
+
+#[derive(Subcommand)]
+pub enum EnvCommands {
+    /// 環境の一覧を表示する
     List,
 }
 

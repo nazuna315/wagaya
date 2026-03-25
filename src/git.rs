@@ -63,6 +63,20 @@ pub fn current_env() -> Result<String> {
         .ok_or_else(|| WagayaError::NotEnvBranch(branch).into())
 }
 
+/// env/* ブランチの一覧を返す (env/ プレフィックスを除去した名前)
+pub fn list_env_branches() -> Result<Vec<String>> {
+    let output = run_git(&[
+        "for-each-ref",
+        "--format=%(refname:short)",
+        "refs/heads/env/",
+    ])?;
+    Ok(output
+        .lines()
+        .filter_map(|line| line.strip_prefix("env/"))
+        .map(|s| s.to_string())
+        .collect())
+}
+
 pub fn ensure_branch_exists(branch: &str) -> Result<()> {
     run_git(&["rev-parse", "--verify", branch])
         .map_err(|_| WagayaError::GitError(format!("ブランチ '{}' が存在しません", branch)))?;

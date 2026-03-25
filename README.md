@@ -102,6 +102,16 @@ $ wagaya env
 macbook
 ```
 
+#### `wagaya env list`
+
+環境ブランチの一覧を表示する。現在の環境には `*` マークが付く。
+
+```bash
+$ wagaya env list
+* macbook
+  work-linux
+```
+
 ### `wagaya manage`
 
 既存のファイルやディレクトリを管理対象に追加し、元の場所にシンボリックリンクを張る。モジュールが存在しなければ自動作成される。
