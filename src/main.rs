@@ -51,7 +51,11 @@ fn main() -> Result<()> {
             cmd_manage(&abs_path, &module)
         }
         // unmanage はパスをホーム相対に解決してから enter_repo
-        Commands::Unmanage { file, module } => {
+        Commands::Unmanage {
+            file,
+            module,
+            delete,
+        } => {
             let home = dirs::home_dir()
                 .ok_or_else(|| anyhow::anyhow!("ホームディレクトリを取得できません"))?;
             let abs_path = if std::path::Path::new(&file).is_absolute() {
@@ -70,7 +74,7 @@ fn main() -> Result<()> {
                 .to_string_lossy()
                 .to_string();
             repo::enter_repo()?;
-            cmd_unmanage(&entry, &module)
+            cmd_unmanage(&entry, &module, delete)
         }
         // それ以外のコマンドはリポジトリに移動してから実行
         other => {
@@ -287,7 +291,7 @@ fn cmd_manage(path: &std::path::Path, module_name: &str) -> Result<()> {
     Ok(())
 }
 
-fn cmd_unmanage(entry: &str, module_name: &str) -> Result<()> {
+fn cmd_unmanage(entry: &str, module_name: &str, delete: bool) -> Result<()> {
     // manifest を読み込み
     let manifest_path = config::module_manifest_path(module_name);
     if !manifest_path.exists() {
@@ -318,26 +322,31 @@ fn cmd_unmanage(entry: &str, module_name: &str) -> Result<()> {
         anyhow::bail!("リポジトリ内のソースが見つかりません: {}", source.display());
     }
 
-    // ターゲットがシンボリックリンクなら削除して実体をコピー
-    if target.is_symlink() {
-        std::fs::remove_file(&target)?;
-        if source.is_dir() {
-            copy_dir_recursive(&source, &target)?;
-        } else {
-            std::fs::copy(&source, &target)?;
+    if delete {
+        // --delete: シンボリックリンクを削除し、元の場所にも復元しない
+        if target.is_symlink() {
+            std::fs::remove_file(&target)?;
         }
-    } else if !target.exists() {
-        // シンボリックリンクがなければソースから復元
-        if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        if source.is_dir() {
-            copy_dir_recursive(&source, &target)?;
-        } else {
-            std::fs::copy(&source, &target)?;
+    } else {
+        // デフォルト: シンボリックリンクを削除して実体を復元
+        if target.is_symlink() {
+            std::fs::remove_file(&target)?;
+            if source.is_dir() {
+                copy_dir_recursive(&source, &target)?;
+            } else {
+                std::fs::copy(&source, &target)?;
+            }
+        } else if !target.exists() {
+            if let Some(parent) = target.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            if source.is_dir() {
+                copy_dir_recursive(&source, &target)?;
+            } else {
+                std::fs::copy(&source, &target)?;
+            }
         }
     }
-    // ターゲットが実体ファイルとして既に存在する場合はそのまま
 
     // リポジトリからソースを削除
     if source.is_dir() {

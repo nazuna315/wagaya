@@ -144,12 +144,15 @@ wagaya manage ~/.config/nvim --module nvim/core
 `manage` の逆操作。管理対象からファイル/ディレクトリを除外し、シンボリックリンクを削除して元の場所に実体を復元する。
 
 ```bash
+# 管理を解除し、元の場所に実体を復元
 wagaya unmanage ~/.gitconfig --module git
-wagaya unmanage ~/.config/nvim --module nvim/core
+
+# 管理を解除し、元の場所にも復元せず削除
+wagaya unmanage ~/.gitconfig --module git --delete
 ```
 
 動作:
-1. シンボリックリンクを削除し、リポジトリ内の実体を元の場所にコピー
+1. シンボリックリンクを削除し、リポジトリ内の実体を元の場所にコピー（`--delete` 時は復元しない）
 2. リポジトリ内のソースを削除
 3. manifest.toml からエントリを除去
 4. モジュールの dotfiles が空になった場合、モジュールディレクトリを削除し wagaya.toml からも除外

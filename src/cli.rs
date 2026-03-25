@@ -60,6 +60,9 @@ pub enum Commands {
         /// 対象モジュール名
         #[arg(long)]
         module: String,
+        /// 元の場所に復元せず削除する
+        #[arg(long)]
+        delete: bool,
     },
     /// deploy 対象モジュールの管理
     Module {
