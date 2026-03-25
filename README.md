@@ -296,6 +296,54 @@ wagaya patch apply <patch_id>
 - `deploy` 時: 対象モジュールの不足コマンドを警告表示
 - `doctor` 時: 全モジュールの不足コマンドを集約表示
 
+## 未実装: `wagaya sync`
+
+リポジトリの変更を commit + push するコマンド。
+
+### `wagaya sync`
+
+```bash
+wagaya sync                    # 変更があれば commit + push
+wagaya sync -m "update zsh"   # コミットメッセージを指定
+```
+
+### `wagaya sync --check`
+
+未コミットの変更があるかどうかを確認する。変更がなければ終了コード 0、あれば 1 を返す。
+
+```bash
+wagaya sync --check && echo "clean" || echo "changed"
+```
+
+### `wagaya shell-init`
+
+シェルに wagaya の変更通知を統合する。`.zshrc` に一行追加するだけでセットアップできる。
+
+```bash
+# .zshrc に追加
+eval "$(wagaya shell-init zsh)"
+```
+
+動作:
+- `precmd` フックを登録し、一定間隔（例: 5分）ごとに `wagaya sync --check` を実行
+- 結果を環境変数 `WAGAYA_CHANGED` にセット (`"1"` = 未コミット変更あり, `"0"` = クリーン)
+- プロンプトへの表示はユーザーが自由に組み立てる
+
+プロンプトでの利用例:
+
+```bash
+# 素の zsh
+PROMPT='%~ $([ "$WAGAYA_CHANGED" = "1" ] && echo "[wagaya!]") $ '
+```
+
+```toml
+# starship
+[custom.wagaya]
+when = '[ "$WAGAYA_CHANGED" = "1" ]'
+symbol = "🏠"
+format = "[$symbol]($style) "
+```
+
 ## 今後の拡張候補
 
 - `--continue` / `--abort` による apply のコンフリクト解決
